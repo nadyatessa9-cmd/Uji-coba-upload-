@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2140">
+<title>Kampung Life Stories</title>
+<style>
+/* ===== 1.1 & 1.2 : GAYA DASAR DAN SISTEM LAYAR ===== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#17121f;font-family:"Courier New",monospace;
+  touch-action:none;user-select:none;-webkit-user-select:none;color:#4a2f23}
+#app{position:fixed;inset:0}
+#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:10px;overflow:auto;z-index:10;touch-action:pan-y}
+.screen.active{display:flex}
+.screen>*{flex-shrink:0}
+.panel{background:#fbe8c4;border:4px solid #7a4b32;box-shadow:0 0 0 3px #3b2418,0 8px 0 3px rgba(0,0,0,.25);
+  border-radius:8px;padding:12px 18px;width:min(380px,94vw);max-height:92vh;overflow:auto;text-align:center;touch-action:pan-y}
+.panel h2{font-size:18px;margin-bottom:8px}
+.btn{display:block;width:230px;max-width:100%;margin:4px auto;padding:6px;font:bold 15px "Courier New",monospace;
+  color:#fff6e0;background:#c46a3c;border:3px solid #6b3320;border-radius:6px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2);cursor:pointer}
+.btn:active{transform:translateY(2px);filter:brightness(1.15)}
+.btn:disabled{filter:grayscale(1);opacity:.55}
+.btn.alt{background:#5d8a4a;border-color:#33532a}
+#scr-menu{background:linear-gradient(rgba(30,20,50,.1),rgba(30,20,50,.45))}
+#logo{text-align:center;color:#ffe9a8;text-shadow:3px 3px 0 #6b3320,-2px -2px 0 #6b3320,2px -2px 0 #6b3320,-2px 2px 0 #6b3320;line-height:1}
+#logo b{display:block;font-size:clamp(28px,11vh,58px);letter-spacing:3px}
+#logo span{display:block;font-size:clamp(14px,5vh,24px);color:#fff}
+#scr-menu .btn{margin:2px auto;padding:min(8px,1.6vh)}
+.ver{font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
+#scr-loading{background:#2b2140;color:#ffe9a8}
+#bar{width:240px;height:16px;border:3px solid #ffe9a8;padding:2px}
+#bar i{display:block;height:100%;width:0;background:#8fd16a}
+#scr-pause,#scr-settings,#scr-credits,#scr-confirm{background:rgba(20,12,30,.65);z-index:20}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0;font-weight:bold;font-size:13px;text-align:left}
+.row input[type=range]{width:150px}
+.row input[type=checkbox]{width:20px;height:20px}
+.row select{font:bold 13px "Courier New",monospace;padding:3px}
+
+/* HUD dan kontrol sentuh */
+#hud{position:absolute;inset:0;display:none;pointer-events:none;z-index:5;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud.active{display:block}
+.chip{position:absolute;background:rgba(251,232,196,.92);border:3px solid #7a4b32;border-radius:6px;padding:4px 8px;font-weight:bold;font-size:12px}
+#info{top:8px;left:8px}
+#top-btns{position:absolute;top:8px;right:8px;display:flex;gap:6px;pointer-events:auto}
+.mini{width:38px;height:38px;font:bold 16px "Courier New",monospace;background:#fbe8c4;border:3px solid #7a4b32;border-radius:6px;color:#4a2f23}
+#stick{position:absolute;left:22px;bottom:20px;width:118px;height:118px;border-radius:50%;pointer-events:auto;touch-action:none;
+  background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.5)}
+#knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:rgba(255,236,190,.9);border:3px solid #7a4b32}
+.act{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;font:bold 12px "Courier New",monospace;
+  color:#fff;border:3px solid #fff8;text-shadow:1px 1px 0 #000}
+.act.down{filter:brightness(1.4);transform:scale(.94)}
+#btnA{right:24px;bottom:46px;width:70px;height:70px;background:rgba(196,106,60,.85)}
+#btnSit{right:36px;bottom:126px;width:54px;height:54px;font-size:10px;background:rgba(92,108,168,.85)}
+#btnRun{right:104px;bottom:18px;width:56px;height:56px;background:rgba(93,138,74,.85)}
+#prompt{left:50%;bottom:150px;transform:translateX(-50%);display:none;white-space:nowrap}
+#dialog{left:50%;bottom:12px;transform:translateX(-50%);width:max(200px,min(430px,calc(100vw - 300px)));display:none;pointer-events:auto;font-size:13px;padding:10px 12px;z-index:3}
+#dialog b{display:block;color:#a2492a;margin-bottom:4px}
+#toast{position:absolute;top:52px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#debug{position:absolute;top:50px;left:8px;display:none;font:11px monospace;color:#b8ff9a;background:rgba(0,0,0,.7);padding:6px;white-space:pre;z-index:25;pointer-events:none}
+#scr-creator{background:#3d2f55;z-index:12;flex-direction:row;align-items:stretch;gap:8px;overflow:hidden;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.card{background:#fbe8c4;border:3px solid #7a4b32;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:5px;min-height:0}
+#charLeft{width:min(230px,34vw);align-items:center}
+#charRight{flex:1;max-width:520px;min-width:0}
+#preview{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated}
+#preview2,#preview3{width:104px;height:132px;image-rendering:pixelated;border:3px solid #7a4b32;flex-shrink:0}
+.line{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;flex-shrink:0}
+#poseBtns button,#charTabs button,.turn,.opt{font:bold 12px "Courier New",monospace;color:#4a2f23;background:#fff6e0;border:2px solid #a8764e;border-radius:5px;padding:6px 7px;min-height:30px}
+#poseBtns button{padding:4px 5px;min-height:26px;font-size:11px}
+button.sel{background:#c46a3c !important;color:#fff !important;border-color:#6b3320 !important}
+#charBody{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+.group{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center}
+.group h4{width:100%;font-size:12px}
+.opt:disabled{opacity:.5}
+.swatch{width:36px;height:36px;border:3px solid #fff6e0;border-radius:6px;box-shadow:0 0 0 2px #a8764e}
+.swatch.sel{box-shadow:0 0 0 3px #4a2f23;border-color:#fff}
+#charName{width:100%;font:bold 15px "Courier New",monospace;padding:6px;border:3px solid #a8764e;border-radius:6px;background:#fff;color:#4a2f23;user-select:text;-webkit-user-select:text}
+#charError{color:#b02a37;font-weight:bold;font-size:12px;min-height:14px;text-align:center}
+.note{font-size:11px}
+.foot{display:flex;gap:6px;flex-shrink:0}
+.foot .btn{margin:0;width:auto;flex:1;padding:6px;font-size:13px}
+#scr-charconfirm,#scr-profile{background:rgba(20,12,30,.75);z-index:22}
+.wide{width:min(480px,96vw)}
+.split{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.split>div{flex:1;min-width:0}
+.sum{display:flex;justify-content:space-between;gap:8px;font-size:12px;text-align:right;border-bottom:1px dashed #c9a273;padding:1px 0}
+.sum span{text-align:left;white-space:nowrap}
+@media (max-height:340px){
+  #charTabs button,.opt{padding:3px 5px;min-height:26px;font-size:11px}
+  .group{gap:4px;margin-bottom:5px} .group h4{font-size:11px}
+  .swatch{width:28px;height:28px} #charName{padding:3px;font-size:13px}
+  .card{gap:3px;padding:4px} .turn{padding:3px 6px;min-height:24px}
+}
+#rotate{position:fixed;inset:0;display:none;z-index:50;background:#2b2140;color:#ffe9a8;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+#error{position:fixed;left:8px;right:8px;top:8px;display:none;z-index:99;background:#7d1f1f;color:#fff;border:3px solid #fff;padding:10px;font-size:12px;max-height:70vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Kampung Life Stories"></canvas>
+
+  <div id="hud">
+    <div class="chip" id="info">-</div>
+    <div id="top-btns">
+      <button class="mini" id="zoomOut" aria-label="Perkecil">−</button>
+      <button class="mini" id="zoomIn" aria-label="Perbesar">+</button>
+      <button class="mini" id="btnPause" aria-label="Jeda">II</button>
+    </div>
+    <div class="chip" id="prompt"></div>
+    <div id="stick"><div id="knob"></div></div>
+    <button class="act" id="btnRun">LARI</button>
+    <button class="act" id="btnSit">DUDUK</button>
+    <button class="act" id="btnA">AKSI</button>
+    <div class="chip" id="dialog"><b id="dName"></b><span id="dText"></span></div>
+  </div>
+
+  <div class="screen active" id="scr-loading">
+    <h2>Memuat Kampung...</h2><div id="bar"><i></i></div><p id="loadText">Menyiapkan</p>
+  </div>
+
+  <div class="screen" id="scr-menu">
+    <div id="logo"><b>KAMPUNG</b><span>~ LIFE STORIES ~</span></div>
+    <div>
+      <button class="btn" data-act="new">Mulai Permainan</button>
+      <button class="btn alt" data-act="continue" id="btnContinue">Lanjutkan</button>
+      <button class="btn" data-act="settings">Pengaturan</button>
+      <button class="btn" data-act="credits">Kredit</button>
+    </div>
+    <div class="ver">Tahap 4 · v0.4.0</div>
+  </div>
+
+  <div class="screen" id="scr-creator">
+    <div class="card" id="charLeft">
+      <canvas id="preview" width="40" height="44" aria-label="Pratinjau karakter"></canvas>
+      <div class="line"><button class="turn" id="turnL" aria-label="Putar kiri">◀ Putar</button><button class="turn" id="turnR" aria-label="Putar kanan">Putar ▶</button></div>
+      <div class="line" id="poseBtns"></div>
+    </div>
+    <div class="card" id="charRight">
+      <div class="line" id="charTabs"></div>
+      <div id="nameRow"><input id="charName" maxlength="16" placeholder="Ketik nama karaktermu" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Nama karakter"></div>
+      <div id="charBody"></div>
+      <div id="charError" role="alert"></div>
+      <div class="foot">
+        <button class="btn" data-act="charCancel">Batal</button>
+        <button class="btn" data-act="charRandom">Acak Gaya</button>
+        <button class="btn alt" data-act="charNext">Lanjut ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="scr-charconfirm"><div class="panel wide">
+    <h2>Ini karaktermu?</h2>
+    <div class="split"><canvas id="preview2" width="26" height="33"></canvas><div id="summary"></div></div>
+    <div class="foot"><button class="btn" data-act="back">Ubah Lagi</button><button class="btn alt" data-act="charStart">Mulai Kehidupan</button></div>
+  </div></div>
+
+  <div class="screen" id="scr-profile"><div class="panel wide">
+    <h2>Profil Karakter</h2>
+    <div class="split"><canvas id="preview3" width="26" height="33"></canvas><div id="profile"></div></div>
+    <button class="btn alt" data-act="back">Kembali</button>
+  </div></div>
+
+  <div class="screen" id="scr-pause"><div class="panel">
+    <h2>Jeda</h2>
+    <button class="btn alt" data-act="resume">Lanjut Main</button>
+    <button class="btn" data-act="profile">Profil Karakter</button>
+    <button class="btn" data-act="save">Simpan</button>
+    <button class="btn" data-act="load">Muat Simpanan</button>
+    <button class="btn" data-act="settings">Pengaturan</button>
+    <button class="btn" data-act="menu">Menu Utama</button>
+  </div></div>
+
+  <div class="screen" id="scr-settings"><div class="panel">
+    <h2>Pengaturan</h2>
+    <label class="row">Volume Musik <input type="range" id="setMusic" min="0" max="1" step="0.05"></label>
+    <label class="row">Volume Efek <input type="range" id="setSfx" min="0" max="1" step="0.05"></label>
+    <label class="row">Batas FPS <select id="setFps"><option value="60">60</option><option value="30">30 (hemat baterai)</option></select></label>
+    <label class="row">Waktu <select id="setTime"><option value="auto">Otomatis</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="sore">Sore</option><option value="malam">Malam</option></select></label>
+    <label class="row">Cuaca <select id="setWeather"><option value="auto">Otomatis</option><option value="cerah">Cerah</option><option value="mendung">Mendung</option><option value="hujan">Hujan</option></select></label>
+    <label class="row">Kamera Halus <input type="checkbox" id="setSmooth"></label>
+    <label class="row">Autosave <input type="checkbox" id="setAuto"></label>
+    <label class="row">Mode Debug <input type="checkbox" id="setDebug"></label>
+    <button class="btn" data-act="fullscreen">Layar Penuh</button>
+    <button class="btn" data-act="test">Jalankan Uji Sistem</button>
+    <button class="btn" data-act="wipe">Hapus Simpanan</button>
+    <button class="btn alt" data-act="back">Kembali</button>
+  </div></div>
+
+  <div class="screen" id="scr-credits"><div class="panel">
+    <h2>Kredit</h2>
+    <p><b>Kampung Life Stories</b></p>
+    <p>Game simulasi kehidupan cozy pixel art.</p><br>
+    <p>Konsep &amp; Desain: Kamu</p>
+    <p>Mesin: HTML5 Canvas + JavaScript</p>
+    <p>Grafis &amp; Audio: dibuat lewat kode</p><br>
+    <button class="btn alt" data-act="back">Kembali</button>
+  </div></div>
+
+  <div class="screen" id="scr-confirm"><div class="panel">
+    <h2 id="confirmText">Yakin?</h2>
+    <button class="btn" data-act="yes">Ya</button>
+    <button class="btn alt" data-act="no">Batal</button>
+  </div></div>
+
+  <div class="chip" id="toast"></div>
+  <div id="debug"></div>
+</div>
+
+<div id="rotate">
+  <h2>Putar HP ke posisi landscape ↻</h2>
+  <button class="btn" id="rotFull">Layar Penuh</button>
+  <button class="btn alt" id="rotSkip">Tetap Lanjut</button>
+</div>
+<div id="error"><b>Terjadi kesalahan</b><div id="errText"></div><button class="btn" id="errClose">Tutup</button></div>
+
+<script>
+"use strict";
+/* =========================================================
+   1.7 (A) KONFIGURASI GAME
+   ========================================================= */
+const CONFIG = Object.freeze({
+  version: "0.4.0",
+  tile: 16,
+  viewHeight: 270,                 // tinggi resolusi virtual
+  maxViewWidth: 640,
+  step: 1 / 60,                    // timestep logika tetap
+  maxFrame: 0.25,
+  zoom: { min: 0.75, max: 2, step: 0.25, default: 1 },
+  camera: { smooth: 8 },
+  player: { walk: 70, run: 120, accel: 600, brake: 900 },
+  saveKey: "kls_save_v1",
+  settingsKey: "kls_settings_v1",
+  autosaveSec: 30,
+  dayMinutesPerSec: 1,             // 1 detik nyata = 1 menit game
+  defaults: { music: 0.4, sfx: 0.6, fps: 60, smooth: true, autosave: true, debug: false, timeMode: "auto", weather: "auto" }
+});
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* =========================================================
+   1.8 (A) ERROR HANDLING DAN LOG
+   ========================================================= */
+const Debug = {
+  logs: [],
+  log(msg) { this.logs.push(msg); if (this.logs.length > 50) this.logs.shift(); },
+  error(where, err) {
+    const text = where + ": " + (err && err.message ? err.message : err);
+    this.log(text); console.error(text, err);
+    $("errText").textContent = text;
+    $("error").style.display = "block";
+  }
+};
+window.addEventListener("error", e => Debug.error("Skrip baris " + e.lineno, e.message));
+window.addEventListener("unhandledrejection", e => Debug.error("Promise", e.reason));
+$("errClose").onclick = () => $("error").style.display = "none";
+
+/* =========================================================
+   1.7 (B) PENYIMPANAN (LocalStorage)
+   ========================================================= */
+const Storage = {
+  memory: {},                      // cadangan jika LocalStorage diblokir
+  persistent: true,
+  write(key, data) {
+    const raw = JSON.stringify(data);
+    this.memory[key] = raw;
+    try { localStorage.setItem(key, raw); this.persistent = true; return true; }
+    catch (e) { this.persistent = false; Debug.log("Gagal menulis: " + e.message); return false; }
+  },
+  read(key) {
+    let raw = null;
+    try { raw = localStorage.getItem(key); } catch (e) { this.persistent = false; }
+    if (raw === null) raw = this.memory[key] || null;
+    if (!raw) return null;
+    try { return JSON.parse(raw); }
+    catch (e) { Debug.log("Data rusak pada " + key); return null; }
+  },
+  remove(key) {
+    delete this.memory[key];
+    try { localStorage.removeItem(key); } catch (e) { this.persistent = false; }
+  }
+};
+
+const Settings = Object.assign({}, CONFIG.defaults, Storage.read(CONFIG.settingsKey) || {});
+const saveSettings = () => Storage.write(CONFIG.settingsKey, Settings);
+
+/* =========================================================
+   AUDIO MANAGER (disintesis dengan WebAudio)
+   ========================================================= */
+const AudioMan = {
+  ctx: null, musicGain: null, sfxGain: null, timer: null, note: 0,
+  melody: [523, 0, 659, 784, 0, 659, 587, 0, 440, 0, 523, 659, 0, 587, 523, 0],
+  unlock() {                        // wajib dipanggil dari sentuhan pengguna
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.musicGain = this.ctx.createGain();
+        this.sfxGain = this.ctx.createGain();
+        this.musicGain.connect(this.ctx.destination);
+        this.sfxGain.connect(this.ctx.destination);
+        this.apply();
+        this.startMusic();
+      }
+      if (this.ctx.state === "suspended" && !document.hidden) this.ctx.resume();
+    } catch (e) { Debug.log("Audio tidak tersedia: " + e.message); }
+  },
+  apply() {
+    if (!this.ctx) return;
+    this.musicGain.gain.value = Settings.music;
+    this.sfxGain.gain.value = Settings.sfx;
+  },
+  tone(freq, dur, type, vol, out) {
+    if (!this.ctx || !freq || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur);
+    o.onended = () => { o.disconnect(); g.disconnect(); };
+  },
+  sfx(name) {
+    const list = { click: [660, .08, "square", .15], step: [110, .05, "triangle", .12],
+      talk: [880, .09, "square", .1], door: [220, .25, "sawtooth", .12], save: [988, .3, "triangle", .25] };
+    if (list[name]) this.tone(...list[name], this.sfxGain);
+  },
+  startMusic() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      const f = this.melody[this.note % this.melody.length];
+      this.tone(f, .6, "triangle", .12, this.musicGain);
+      if (this.note % 4 === 0) this.tone([131, 175, 196, 131][(this.note / 4) % 4], 1.2, "sine", .18, this.musicGain);
+      this.note++;
+    }, 340);
+  },
+  suspend() { if (this.ctx) this.ctx.suspend(); },
+  resume() { if (this.ctx) this.ctx.resume(); }
+};
+
+/* =========================================================
+   1.2 SISTEM LAYAR DAN CANVAS ENGINE
+   ========================================================= */
+const Display = {
+  canvas: $("game"), ctx: null, w: 480, h: CONFIG.viewHeight, skipRotate: false,
+  init() {
+    this.ctx = this.canvas.getContext("2d", { alpha: false });
+    if (!this.ctx) throw new Error("Canvas 2D tidak didukung");
+    const onResize = () => this.resize();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(onResize, 250));
+    document.addEventListener("fullscreenchange", onResize);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    this.resize();
+  },
+  resize() {
+    const cw = Math.max(1, window.innerWidth), ch = Math.max(1, window.innerHeight);
+    const aspect = cw / ch;
+    // Resolusi virtual rendah = ringan di Android dan tetap tajam bergaya pixel
+    this.h = CONFIG.viewHeight;
+    this.w = clamp(Math.round(this.h * aspect), 200, CONFIG.maxViewWidth);
+    if (Math.round(this.h * aspect) !== this.w) this.h = Math.round(this.w / aspect);
+    this.canvas.width = this.w;
+    this.canvas.height = this.h;
+    this.ctx.imageSmoothingEnabled = false;
+    const portrait = ch > cw && cw < 900;
+    $("rotate").style.display = portrait && !this.skipRotate ? "flex" : "none";
+    Input.reset();
+  },
+  get blocked() { return $("rotate").style.display === "flex"; },
+  async fullscreen() {
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return UI.toast("Layar penuh tidak didukung");
+        await req.call(el);
+      }
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+    } catch (e) { Debug.log("Fullscreen/orientasi: " + e.message); }
+    this.resize();
+  }
+};
+
+/* =========================================================
+   1.4 KAMERA DAN KOORDINAT
+   world = posisi di peta, screen = piksel resolusi virtual
+   ========================================================= */
+const Camera = {
+  x: 0, y: 0, zoom: CONFIG.zoom.default, target: null, bounds: { w: 0, h: 0 },
+  follow(entity) { this.target = entity; },
+  setBounds(w, h) { this.bounds = { w, h }; },
+  setZoom(z) { this.zoom = clamp(z, CONFIG.zoom.min, CONFIG.zoom.max); },
+  limit(v, view, world) {
+    const half = view / 2 / this.zoom;
+    return world <= half * 2 ? world / 2 : clamp(v, half, world - half);
+  },
+  update(dt, snap) {
+    if (!this.target) return;
+    const k = snap || !Settings.smooth ? 1 : 1 - Math.exp(-CONFIG.camera.smooth * dt);
+    this.x += (this.target.x - this.x) * k;
+    this.y += (this.target.y - 8 - this.y) * k;
+    this.x = this.limit(this.x, Display.w, this.bounds.w);
+    this.y = this.limit(this.y, Display.h, this.bounds.h);
+  },
+  offset() {
+    return { x: Math.round(Display.w / 2 - this.x * this.zoom), y: Math.round(Display.h / 2 - this.y * this.zoom) };
+  },
+  worldToScreen(wx, wy) { const o = this.offset(); return { x: wx * this.zoom + o.x, y: wy * this.zoom + o.y }; },
+  screenToWorld(sx, sy) { const o = this.offset(); return { x: (sx - o.x) / this.zoom, y: (sy - o.y) / this.zoom }; },
+  apply(ctx) { const o = this.offset(); ctx.setTransform(this.zoom, 0, 0, this.zoom, o.x, o.y); },
+  isVisible(r) {
+    const a = this.screenToWorld(0, 0), b = this.screenToWorld(Display.w, Display.h);
+    return r.x < b.x && r.x + r.w > a.x && r.y < b.y && r.y + r.h > a.y;
+  }
+};
+
+/* =========================================================
+   1.5 (A) INPUT MANAGER (keyboard, sentuh, multi-touch)
+   ========================================================= */
+const Input = {
+  keys: new Set(), pressed: new Set(),
+  stick: { id: null, x: 0, y: 0 },
+  run: false, runPointer: null,
+  pointers: new Map(), pinchDist: 0,
+  map: { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left",
+    KeyD: "right", ArrowRight: "right", KeyE: "action", Space: "action", Enter: "action",
+    ShiftLeft: "run", ShiftRight: "run", Escape: "pause", F3: "debug", KeyC: "sit", Equal: "zoomin", Minus: "zoomout" },
+  init() {
+    window.addEventListener("keydown", e => {
+      const k = this.map[e.code]; if (!k) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (!UI.playing && (k === "action" || e.code.startsWith("Arrow"))) return;
+      e.preventDefault(); AudioMan.unlock();
+      if (!e.repeat) this.pressed.add(k);
+      this.keys.add(k);
+    });
+    window.addEventListener("keyup", e => this.keys.delete(this.map[e.code]));
+    window.addEventListener("blur", () => this.reset());
+
+    const stick = $("stick");
+    const moveStick = e => {
+      const r = stick.getBoundingClientRect(), max = r.width / 2 - 14;
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > max) { dx *= max / d; dy *= max / d; }
+      $("knob").style.transform = `translate(${dx}px,${dy}px)`;
+      const dead = Math.min(d, max) / max < 0.18;
+      this.stick.x = dead ? 0 : dx / max;
+      this.stick.y = dead ? 0 : dy / max;
+    };
+    const endStick = e => { if (e.pointerId === this.stick.id) this.resetStick(); };
+    stick.addEventListener("pointerdown", e => {
+      e.preventDefault(); if (this.stick.id !== null) return;
+      this.stick.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e);
+    });
+    stick.addEventListener("pointermove", e => { if (e.pointerId === this.stick.id) moveStick(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => stick.addEventListener(t, endStick));
+
+    const a = $("btnA"), run = $("btnRun");
+    $("btnSit").addEventListener("pointerdown", e => { e.preventDefault(); this.pressed.add("sit"); });
+    a.addEventListener("pointerdown", e => { e.preventDefault(); this.pressed.add("action"); a.classList.add("down"); });
+    run.addEventListener("pointerdown", e => { e.preventDefault(); this.run = true; run.classList.add("down"); run.setPointerCapture(e.pointerId); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t => a.addEventListener(t, () => a.classList.remove("down")));
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => run.addEventListener(t, () => { this.run = false; run.classList.remove("down"); }));
+
+    // Cubit dua jari di area permainan untuk zoom
+    const c = Display.canvas;
+    const dist = () => { const [p, q] = [...this.pointers.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+    c.addEventListener("pointerdown", e => {
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size === 2) this.pinchDist = dist();
+    });
+    c.addEventListener("pointermove", e => {
+      if (!this.pointers.has(e.pointerId)) return;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size === 2 && this.pinchDist > 0 && UI.playing) {
+        const d = dist();
+        Camera.setZoom(Camera.zoom * d / this.pinchDist);
+        this.pinchDist = d;
+      }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t => c.addEventListener(t, e => { this.pointers.delete(e.pointerId); this.pinchDist = 0; }));
+    c.addEventListener("wheel", e => { if (UI.playing) Camera.setZoom(Camera.zoom - Math.sign(e.deltaY) * CONFIG.zoom.step); }, { passive: true });
+    document.addEventListener("contextmenu", e => e.preventDefault());
+  },
+  resetStick() { this.stick.id = null; this.stick.x = this.stick.y = 0; $("knob").style.transform = ""; },
+  reset() { this.keys.clear(); this.pressed.clear(); this.run = false; this.pointers.clear(); this.resetStick(); },
+  axis() {
+    let x = this.stick.x + (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
+    let y = this.stick.y + (this.keys.has("down") ? 1 : 0) - (this.keys.has("up") ? 1 : 0);
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  },
+  running() { return this.run || this.keys.has("run"); },
+  consume(k) { const had = this.pressed.has(k); this.pressed.delete(k); return had; }
+};
+
+/* =========================================================
+   2.1 GAYA VISUAL: palet bersama dan standar pixel art
+   Standar: tile 16px, garis tepi gelap, cahaya dari kiri atas,
+   3 nada per warna, titik jangkar sprite = tengah bawah
+   ========================================================= */
+const PAL = {
+  line: "#3a2538",
+  grass: ["#7fbf5f", "#8fce6a", "#6cab55", "#a6dc78"],
+  dirt: ["#d6ab74", "#e3bd85", "#bd915f"], sand: ["#ecd59a", "#f6e4b0", "#d3b87c"],
+  stone: ["#aaa6b4", "#c3c0cc", "#85818f"], asphalt: ["#5e5b6b", "#6b6879", "#4f4c5b"],
+  soil: ["#94634a", "#a9755a", "#744a37"], water: ["#4fa6d0", "#6cc0e0", "#3b88b8", "#d4f4fa"],
+  wood: ["#b97d4e", "#d29a65", "#8a5638"], leaf: ["#4c9455", "#6cb860", "#35704a", "#98d672"],
+  skin: ["#ffd2ae", "#eaa98a"]
+};
+
+function box(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function disc(ctx, cx, cy, rx, ry, c) {                 // elips pixel tanpa anti-alias
+  ctx.fillStyle = c;
+  for (let y = -ry; y < ry; y++) {
+    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - Math.pow((y + .5) / ry, 2))));
+    ctx.fillRect(Math.round(cx) - half, Math.round(cy) + y, half * 2, 1);
+  }
+}
+function seeded(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+// Huruf pixel 3x5 untuk papan nama
+const FONT = { A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",
+  G:"011100101101011",H:"101101111101101",I:"111010010010111",K:"101101110101101",L:"100100100100111",M:"101111111101101",
+  N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",
+  U:"101101101101111",W:"101101111111101",J:"001001001101010",Y:"101101010010010",Z:"111001010100111" };
+function pixelText(ctx, text, cx, y, color) {
+  let x = Math.round(cx - (text.length * 4 - 1) / 2);
+  ctx.fillStyle = color;
+  for (const ch of text) {
+    const g = FONT[ch];
+    if (g) for (let i = 0; i < 15; i++) if (g[i] === "1") ctx.fillRect(x + i % 3, y + (i / 3 | 0), 1, 1);
+    x += 4;
+  }
+}
+
+/* =========================================================
+   2.15 ASSET MANAGER: setiap sprite digambar sekali lalu disimpan
+   ========================================================= */
+const Assets = {
+  cache: new Map(),
+  purge(prefix) { for (const k of this.cache.keys()) if (k.startsWith(prefix)) this.cache.delete(k); },
+  get(key, w, h, painter, outline = true) {
+    let c = this.cache.get(key);
+    if (c) return c;
+    const raw = newCanvas(w + 2, h + 2), r = raw.getContext("2d");
+    r.translate(1, 1); painter(r);
+    if (!outline) c = raw;
+    else {
+      const sil = newCanvas(w + 2, h + 2), s = sil.getContext("2d");
+      s.drawImage(raw, 0, 0); s.globalCompositeOperation = "source-in"; box(s, 0, 0, w + 2, h + 2, PAL.line);
+      c = newCanvas(w + 2, h + 2); const o = c.getContext("2d");
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) o.drawImage(sil, dx, dy);
+      o.drawImage(raw, 0, 0);
+    }
+    this.cache.set(key, c);
+    return c;
+  }
+};
+
+/* =========================================================
+   2.2 – 2.6 TILEMAP
+   ========================================================= */
+const T = { GRASS: 0, DIRT: 1, SAND: 2, STONE: 3, ASPHALT: 4, WATER: 5, BRIDGE: 6, PADDY: 7, SOIL: 8,
+  WOOD: 9, CERAMIC: 10, SIDEWALK: 11, DECK: 12 };
+const SOLID_TILES = new Set([T.WATER, T.PADDY]);
+
+class TileMap {
+  constructor(cols, rows, fill) { this.cols = cols; this.rows = rows; this.data = new Uint8Array(cols * rows).fill(fill); this.water = []; }
+  get(x, y) { return x < 0 || y < 0 || x >= this.cols || y >= this.rows ? null : this.data[y * this.cols + x]; }
+  rect(x, y, w, h, t) {
+    for (let j = Math.max(0, y); j < Math.min(this.rows, y + h); j++)
+      for (let i = Math.max(0, x); i < Math.min(this.cols, x + w); i++) this.data[j * this.cols + i] = t;
+  }
+  solidAt(px, py) { return SOLID_TILES.has(this.get(Math.floor(px / 16), Math.floor(py / 16))); }
+  // Lukis seluruh tile ke satu kanvas (sekali saja)
+  bake() {
+    const c = newCanvas(this.cols * 16, this.rows * 16), g = c.getContext("2d"), rnd = seeded(2468);
+    this.water = [];
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) {
+      const t = this.get(i, j), x = i * 16, y = j * 16;
+      this.paint(g, t, x, y, i, j, rnd);
+      if (t === T.WATER) this.water.push([i, j]);
+    }
+    // Transisi tepi: rumput menjorok ke tanah/pasir/jalan, bibir air diberi tebing
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.cols; i++) {
+      const t = this.get(i, j);
+      if (t !== T.DIRT && t !== T.SAND && t !== T.SOIL) continue;
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        if (this.get(i + dx, j + dy) !== T.GRASS) continue;
+        for (let k = 0; k < 16; k += 2) {
+          const d = 1 + (rnd() * 3 | 0);
+          const x = i * 16 + (dx ? (dx > 0 ? 16 - d : 0) : k), y = j * 16 + (dy ? (dy > 0 ? 16 - d : 0) : k);
+          box(g, x, y, dx ? d : 2, dy ? d : 2, PAL.grass[k % 4 ? 0 : 2]);
+        }
+      }
+    }
+    return c;
+  }
+  paint(g, t, x, y, i, j, rnd) {
+    const speck = (col, n, w = 2, h = 1) => { for (let k = 0; k < n; k++) box(g, x + rnd() * (16 - w), y + rnd() * (16 - h), w, h, col); };
+    const base = col => box(g, x, y, 16, 16, col);
+    switch (t) {
+      case T.GRASS:
+        base(PAL.grass[0]); speck(PAL.grass[1], 4, 3, 2); speck(PAL.grass[2], 2, 1, 3);
+        if (rnd() < .18) { const fx = x + 3 + rnd() * 9, fy = y + 3 + rnd() * 9; box(g, fx, fy, 1, 3, PAL.grass[2]); box(g, fx + 2, fy - 1, 1, 4, PAL.grass[3]); box(g, fx + 4, fy, 1, 3, PAL.grass[2]); }
+        break;
+      case T.DIRT: base(PAL.dirt[0]); speck(PAL.dirt[1], 3, 3, 2); speck(PAL.dirt[2], 3); break;
+      case T.SAND: base(PAL.sand[0]); speck(PAL.sand[1], 4); speck(PAL.sand[2], 3, 1, 1); break;
+      case T.STONE:
+        base(PAL.stone[2]);
+        for (let r = 0; r < 2; r++) for (let k = -1; k < 2; k++) {
+          const bx = x + k * 8 + r * 4, w = Math.min(7, x + 16 - bx), sx = Math.max(x, bx);
+          box(g, sx, y + r * 8, w - (sx - bx), 7, PAL.stone[0]); box(g, sx, y + r * 8, w - (sx - bx), 1, PAL.stone[1]);
+        }
+        break;
+      case T.ASPHALT: base(PAL.asphalt[0]); speck(PAL.asphalt[1], 5, 1, 1); speck(PAL.asphalt[2], 5, 1, 1); break;
+      case T.SIDEWALK: base("#c9bfc0"); box(g, x, y, 16, 1, "#e0d8d6"); box(g, x, y, 1, 16, "#a89da4"); box(g, x, y + 15, 16, 1, "#a89da4"); break;
+      case T.WATER: base(PAL.water[0]); break;
+      case T.BRIDGE:
+        base(PAL.wood[0]);
+        for (let k = 0; k < 16; k += 4) { box(g, x + k, y, 1, 16, PAL.wood[2]); box(g, x + k + 1, y, 1, 16, PAL.wood[1]); }
+        break;
+      case T.DECK: base("#b8b0b8"); box(g, x, y, 16, 1, "#d5ced2"); box(g, x + 15, y, 1, 16, "#948a96"); break;
+      case T.PADDY:
+        base("#6f8f86"); box(g, x, y, 16, 2, PAL.soil[1]);
+        for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) { const px = x + 3 + k * 8, py = y + 5 + r * 7; box(g, px - 1, py + 4, 5, 1, "#a9cbc4"); box(g, px, py, 1, 4, "#7fbf4f"); box(g, px + 2, py + 1, 1, 3, "#9bd45c"); }
+        break;
+      case T.SOIL: base(PAL.soil[0]); for (let k = 2; k < 16; k += 6) { box(g, x, y + k, 16, 3, PAL.soil[2]); box(g, x, y + k + 3, 16, 1, PAL.soil[1]); } break;
+      case T.WOOD: {
+        base(PAL.wood[1]);
+        for (let k = 0; k < 16; k += 8) { box(g, x, y + k + 7, 16, 1, PAL.wood[0]); box(g, x + ((i * 7 + k + j * 3) % 16), y + k, 1, 7, PAL.wood[0]); }
+        speck("#deab74", 2, 3, 1); break;
+      }
+      case T.CERAMIC: base((i + j) % 2 ? "#ece4d2" : "#d9cdb8"); box(g, x, y, 16, 1, "#f8f3e6"); break;
+    }
+  }
+  // 2.5 Air beranimasi: hanya tile yang terlihat yang digambar
+  drawWater(ctx, time, view) {
+    for (const [i, j] of this.water) {
+      const x = i * 16, y = j * 16;
+      if (x + 16 < view.x0 || x > view.x1 || y + 16 < view.y0 || y > view.y1) continue;
+      const p = (time * 7 + i * 5 + j * 11) % 16 | 0;
+      box(ctx, x + p, y + 4, Math.min(6, 16 - p), 1, PAL.water[1]);
+      box(ctx, x + (p + 8) % 16, y + 11, Math.min(5, 16 - (p + 8) % 16), 1, PAL.water[2]);
+      if ((i * 13 + j * 7 + (time * 2 | 0)) % 17 === 0) { box(ctx, x + 7, y + 7, 3, 1, PAL.water[3]); box(ctx, x + 8, y + 6, 1, 3, PAL.water[3]); }
+      const land = (a, b) => { const n = this.get(a, b); return n !== null && n !== T.WATER && n !== T.BRIDGE && n !== T.DECK; };
+      const wob = Math.sin(time * 2 + i + j) > 0 ? 1 : 0;
+      if (land(i, j - 1)) { box(ctx, x, y, 16, 4, PAL.soil[0]); box(ctx, x, y + 4, 16, 1, PAL.soil[2]); box(ctx, x, y + 5 + wob, 16, 1, PAL.water[3]); }
+      if (land(i, j + 1)) box(ctx, x, y + 14 - wob, 16, 2, PAL.water[3]);
+      if (land(i - 1, j)) box(ctx, x, y, 1 + wob, 16, PAL.water[3]);
+      if (land(i + 1, j)) box(ctx, x + 15 - wob, y, 1 + wob, 16, PAL.water[3]);
+    }
+  }
+}
+
+/* =========================================================
+   1.6 + 2.8 ENTITY MANAGER, LAYER DAN Y-SORTING
+   Layer: 0 decal (di bawah), 1 objek (diurutkan berdasar Y), 2 atas
+   x,y entity = titik kaki (tengah bawah)
+   ========================================================= */
+const LAYER = { DECAL: 0, OBJECT: 1, OVERHEAD: 2 };
+
+class Entity {
+  constructor(o) {
+    Object.assign(this, { x: 0, y: 0, w: 16, h: 16, layer: LAYER.OBJECT, solid: null, name: "", text: "", door: null, active: true }, o);
+  }
+  hitbox(x = this.x, y = this.y) {      // area tabrak di sekitar kaki
+    return this.solid ? { x: x - this.solid.w / 2, y: y - this.solid.h, w: this.solid.w, h: this.solid.h } : null;
+  }
+  bounds() { return { x: this.x - this.w / 2 - 24, y: this.y - this.h - 2, w: this.w + 48, h: this.h + 12 }; }
+  update() {}
+  draw() {}
+  shadow() {}
+  blit(ctx, img, dx = 0, dy = 0) { ctx.drawImage(img, Math.round(this.x - img.width / 2) + dx, Math.round(this.y) - img.height + 1 + dy); }
+}
+
+/* ---------- 3.x DATA PILIHAN KARAKTER ---------- */
+const CHAR = {
+  genders: [["L", "Laki-laki"], ["P", "Perempuan"]],
+  religions: ["Kristen", "Islam", "Katolik", "Hindu", "Buddha", "Konghucu"].map(r => [r, r]),
+  skins: [["terang", "#ffe0c4", "#eab596"], ["langsat", "#ffd2ae", "#eaa98a"], ["kuning", "#f0bd8c", "#d39a70"], ["sawo", "#d69a6c", "#b57a52"], ["gelap", "#a86c48", "#895234"]],
+  hairColors: [["hitam", "#33243f"], ["coklatTua", "#6a3f35"], ["coklat", "#a0623c"], ["pirang", "#d9a844"], ["merah", "#a8453a"], ["biru", "#46598c"]],
+  hair: {
+    L: [["pendek", "Pendek"], ["jabrik", "Jabrik"], ["belah", "Belah Samping"], ["mangkok", "Mangkok"]],
+    P: [["panjang", "Panjang"], ["bob", "Bob"], ["kuncir", "Kuncir Dua"], ["ekor", "Ekor Kuda"]]
+  },
+  faces: [["bulat", "Bulat"], ["oval", "Oval"], ["tembam", "Tembam"]],
+  expressions: [["senyum", "Senyum"], ["ceria", "Ceria"], ["kalem", "Kalem"], ["semangat", "Semangat"], ["malu", "Malu-malu"]],
+  outfits: [["sd", "Seragam SD"], ["kaos", "Kaos Santai"], ["batik", "Batik Rumahan"]],
+  lockedOutfits: ["Jaket Hoodie", "Seragam Pramuka", "Baju Pesta"],
+  heads: { L: [["none", "Tanpa"], ["topi", "Topi SD"], ["peci", "Peci"]], P: [["none", "Tanpa"], ["topi", "Topi SD"], ["pita", "Pita"], ["kerudung", "Kerudung"]] },
+  yesNo: { glasses: [[false, "Tanpa"], [true, "Kacamata"]], bag: [[false, "Tanpa"], [true, "Tas Ransel"]] }
+};
+const has = (list, v) => list.some(o => o[0] === v);
+const labelOf = (list, v) => (list.find(o => o[0] === v) || [v, "-"])[1];
+
+function defaultCharacter() {
+  return { name: "", gender: "", religion: "", skin: "langsat", hair: "pendek", hairColor: "coklatTua", face: "bulat",
+    expression: "senyum", outfit: "sd", head: "none", glasses: false, bag: true };
+}
+function cleanName(s) { return String(s).replace(/\s+/g, " ").trim(); }
+function nameError(s) {
+  const n = cleanName(s);
+  if (n.length < 2) return "Nama minimal 2 huruf";
+  if (n.length > 16) return "Nama maksimal 16 huruf";
+  if (!/^\p{L}[\p{L} .'-]*$/u.test(n)) return "Nama hanya boleh huruf, spasi, titik, ' dan -";
+  return "";
+}
+function validCharacter(c) {
+  return !!c && typeof c.name === "string" && !nameError(c.name) && has(CHAR.genders, c.gender) && has(CHAR.religions, c.religion) &&
+    has(CHAR.skins, c.skin) && has(CHAR.hair[c.gender], c.hair) && has(CHAR.hairColors, c.hairColor) && has(CHAR.faces, c.face) &&
+    has(CHAR.expressions, c.expression) && has(CHAR.outfits, c.outfit) && has(CHAR.heads[c.gender], c.head) &&
+    typeof c.glasses === "boolean" && typeof c.bag === "boolean";
+}
+
+/* ---------- Sprite chibi anime (anak: 20x28, dewasa: 20x31) ----------
+   pose: idle | walk | run | sit | sleep ; dir: down | up | left | right */
+function lookOf(c) {
+  const sk = CHAR.skins.find(s => s[0] === c.skin) || CHAR.skins[1];
+  return Object.assign({}, c, { skinColor: sk[1], skinShade: sk[2], hairHex: (CHAR.hairColors.find(h => h[0] === c.hairColor) || CHAR.hairColors[1])[1] });
+}
+const OUTFIT = { sd: ["#fbf8f2", "#d4434f"], kaos: ["#f0a83c", "#46598c"], batik: ["#9a5a3a", "#4a3a4e"], biru: ["#4a8fd0", "#4a466e"] };
+
+function paintCharacter(g, o, dir, f, pose) {
+  const side = dir === "left" || dir === "right", back = dir === "up", female = o.gender === "P";
+  const [shirt, bottom] = o.shirt ? [o.shirt, "#4a466e"] : (OUTFIT[o.outfit] || OUTFIT.biru);
+  const skin = o.skinColor || PAL.skin[0], shade = o.skinShade || PAL.skin[1], hair = o.hairHex || "#6a3f35";
+  const tall = o.adult ? 3 : 0, cyc = CYCLE[pose] ? CYCLE[pose][f % 6] : null, moving = !!cyc, sit = pose === "sit";
+  const lL = cyc ? cyc.l : 0, lR = cyc ? cyc.r : 0, stride = cyc ? cyc.s : 0;
+  const swing = Math.sign(stride) * (pose === "run" ? 2 : 1);
+  const drop = sit ? 3 : 0;
+  const y = 1 + drop + (moving ? -cyc.b : (pose === "idle" || sit) && f === 1 ? 1 : 0);       // posisi kepala/badan
+  const lean = pose === "run" && side ? (dir === "left" ? -1 : 1) : 0;
+
+  // ransel (di belakang badan)
+  if (o.bag && side) { const bx = dir === "left" ? 13 : 3; box(g, bx, 16 + y, 4, 6, "#3f8a8c"); box(g, bx, 16 + y, 4, 2, "#5ab0ac"); }
+  // rambut belakang
+  if (o.head !== "kerudung") {
+    if (o.hair === "panjang") box(g, 3, 8 + y, 14, 12, hair);
+    if (o.hair === "ekor") { const px = side ? (dir === "left" ? 15 : 1) : 14; box(g, px, 5 + y, 4, 11 + Math.sign(stride), hair); box(g, px, 5 + y, 4, 2, "#e0707f"); }
+    if (o.hair === "kuncir") for (const px of side ? [dir === "left" ? 15 : 1] : [0, 16]) { box(g, px, 8 + y, 4, 9, hair); box(g, px, 8 + y, 4, 2, "#e0707f"); }
+  } else box(g, 3, 7 + y, 14, 13, "#f4f1ea");
+
+  // kaki
+  const shoe = "#4a2e38";
+  if (sit) {
+    if (side) { const d = dir === "left" ? -1 : 1; box(g, d > 0 ? 9 : 5, 22 + tall, 6, 3, bottom); box(g, d > 0 ? 13 : 4, 24 + tall, 3, 3, skin); box(g, d > 0 ? 13 : 3, 26 + tall, 4, 2, shoe); }
+    else { box(g, 6, 23 + tall, 3, 3, skin); box(g, 11, 23 + tall, 3, 3, skin); box(g, 6, 26 + tall, 3, 2, shoe); box(g, 11, 26 + tall, 3, 2, shoe); box(g, 5, 22 + tall, 10, 2, bottom); }
+  } else if (side) {                                 // tampak samping: kaki depan & belakang melangkah
+    const leg = (x, up, back) => {
+      box(g, x, 22 - up, 3, 4 + tall, o.adult ? bottom : skin); box(g, x - 1, 26 + tall - up, 4, 2, shoe);
+      if (back) box(g, x, 22 - up, 3, 4 + tall, "rgba(40,20,60,.28)");
+    };
+    leg(9 + stride, lR, true); leg(8 - stride, lL, false);
+  } else {
+    const leg = (x, up) => { box(g, x, 22 - up, 3, 4 + tall, o.adult ? bottom : skin); box(g, x, 26 + tall - up, 3, 2, shoe); };
+    leg(6, lL); leg(11, lR);
+  }
+  // badan
+  const bx = 5 + lean, by = 15 + y, th = (sit ? 5 : 6) + tall;
+  box(g, bx, by, 10, th, shirt); box(g, bx + 8, by, 2, th, "rgba(40,20,60,.14)");
+  if (female && !o.adult) { box(g, bx, by + th - 1, 10, 2, bottom); box(g, bx - 1, by + th + 1, 12, sit ? 1 : 2, bottom); }
+  else if (!sit) box(g, bx, by + th - 1, 10, o.adult ? 2 : 3, bottom);
+  if (o.outfit === "sd" && !back && !side) { box(g, bx + 4, by, 2, 4, "#d4434f"); box(g, bx + 2, by, 2, 1, "#cfd8e4"); box(g, bx + 6, by, 2, 1, "#cfd8e4"); }
+  if (o.outfit === "batik") for (let k = 0; k < 8; k++) box(g, bx + 1 + (k * 3) % 8, by + 1 + (k * 2) % 4, 1, 1, "#f2cf7e");
+  if (o.outfit === "kaos" && !back) box(g, bx + 3, by + 2, 4, 2, "#fff2c8");
+  // lengan
+  const arm = (x, dy) => { box(g, x, by + dy, 2, 3, shirt); box(g, x, by + 3 + dy, 2, 2, skin); };
+  if (!side) { arm(bx - 2, swing); arm(bx + 10, -swing); }
+  else { const ax = bx + 4 + stride, up = pose === "run" ? 1 : 0; box(g, ax, by + 1, 3, 3, shirt); box(g, ax - up, by + 4 - up, 3, 2, skin); box(g, ax, by + 1, 1, 3, "rgba(40,20,60,.25)"); }
+  if (o.bag) {
+    if (back) { box(g, bx + 1, by, 8, 7, "#3f8a8c"); box(g, bx + 1, by, 8, 2, "#5ab0ac"); box(g, bx + 3, by + 4, 4, 2, "#2f6a70"); }
+    else if (!side) { box(g, bx + 1, by, 1, 5, "#2f6a70"); box(g, bx + 8, by, 1, 5, "#2f6a70"); }
+  }
+
+  if (sit && !side) {                                // paha dan kaki menjulur ke depan
+    box(g, 5, 23 + tall, 4, 2, female ? skin : bottom); box(g, 11, 23 + tall, 4, 2, female ? skin : bottom);
+    box(g, 6, 25 + tall, 2, 2, skin); box(g, 12, 25 + tall, 2, 2, skin);
+    box(g, 5, 27 + tall, 4, 1, shoe); box(g, 11, 27 + tall, 4, 1, shoe);
+  }
+  // kepala besar khas chibi
+  box(g, 4, 3 + y, 12, 11, skin); box(g, 5, 2 + y, 10, 13, skin);
+  if (o.face === "tembam") box(g, 3, 9 + y, 14, 4, skin);
+  if (o.face === "oval") { g.clearRect(4, 12 + y, 1, 2); g.clearRect(15, 12 + y, 1, 2); box(g, 7, 15 + y, 6, 1, skin); }
+  else box(g, 6, 14 + y, 8, 1, shade);
+  if (!back) {
+    const closed = pose === "sleep" || (pose === "idle" && f === 3);
+    const happy = o.expression === "ceria" && !closed;
+    const eye = x => {
+      if (closed) box(g, x, 10 + y, 2, 1, "#3b2440");
+      else if (happy) { box(g, x, 9 + y, 2, 1, "#3b2440"); box(g, x - 1, 10 + y, 1, 1, "#3b2440"); box(g, x + 2, 10 + y, 1, 1, "#3b2440"); }
+      else { box(g, x, 8 + y, 2, 3, "#3b2440"); box(g, x, 8 + y, 1, 1, "#fff"); box(g, x + 1, 10 + y, 1, 1, "#8a5ba8"); }
+      if (o.expression === "semangat") box(g, x, 7 + y, 2, 1, "#3b2440");
+    };
+    const cheek = x => box(g, x, 11 + y, 2, o.expression === "malu" ? 2 : 1, o.expression === "malu" ? "#ff7f86" : "#ff9a94");
+    const eyes = dir === "down" ? [6, 12] : dir === "left" ? [5, 9] : [9, 13];
+    eyes.forEach(eye);
+    if (dir === "down") { cheek(4); cheek(14); } else cheek(dir === "left" ? 6 : 12);
+    const mx = dir === "down" ? 9 : dir === "left" ? 6 : 12;
+    if (o.expression === "ceria") { box(g, mx, 12 + y, 2, 2, "#a83c50"); box(g, mx, 13 + y, 2, 1, "#ff8a8a"); }
+    else if (o.expression === "kalem") box(g, mx, 13 + y, 2, 1, "#a8606a");
+    else if (o.expression === "semangat") { box(g, mx - 1, 12 + y, 4, 1, "#a83c50"); box(g, mx, 13 + y, 2, 1, "#a83c50"); }
+    else if (o.expression === "malu") box(g, mx, 13 + y, 1, 1, "#a83c50");
+    else { box(g, mx, 13 + y, 2, 1, "#a83c50"); box(g, mx - 1, 12 + y, 1, 1, "#c0626a"); box(g, mx + 2, 12 + y, 1, 1, "#c0626a"); }
+    if (o.glasses && pose !== "sleep") {            // bingkai tipis agar mata tetap terlihat
+      for (const x of eyes) {
+        box(g, x, 11 + y, 2, 1, "#8c7aa8"); box(g, x - 1, 10 + y, 1, 1, "#8c7aa8"); box(g, x + 2, 10 + y, 1, 1, "#8c7aa8");
+      }
+      if (dir === "down") box(g, 9, 9 + y, 2, 1, "#8c7aa8");
+    }
+  }
+
+  // rambut depan / kerudung
+  if (o.head === "kerudung") {
+    box(g, 4, y, 12, 6, "#f4f1ea"); box(g, 3, 2 + y, 14, 4, "#f4f1ea"); box(g, 6, 1 + y, 5, 1, "#fff");
+    if (back) box(g, 3, 5 + y, 14, 12, "#f4f1ea");
+    else {
+      box(g, 3, 5 + y, side ? 2 : 2, 11, "#f4f1ea"); box(g, 15, 5 + y, 2, 11, "#f4f1ea");
+      if (side) box(g, dir === "left" ? 11 : 3, 5 + y, 6, 12, "#f4f1ea");
+      box(g, 5, 15 + y, 10, 3, "#f4f1ea"); box(g, 7, 18 + y, 6, 1, "#d8d2dc");
+    }
+  } else {
+    box(g, 5, y, 10, 2, hair); box(g, 3, 1 + y, 14, 5, hair); box(g, 7, 1 + y, 4, 1, "rgba(255,255,255,.35)");
+    const sideLen = { bob: 10, panjang: 12, mangkok: 8, kuncir: 6, ekor: 5, belah: 5, pendek: 4, jabrik: 3 }[o.hair] || 5;
+    if (back) {
+      box(g, 3, 3 + y, 14, o.hair === "bob" ? 12 : 10, hair); box(g, 5, 13 + y, 10, 1, hair);
+      if (o.hair === "panjang") box(g, 3, 10 + y, 14, 10, hair);
+      if (o.hair === "ekor") { box(g, 8, 5 + y, 4, 13, hair); box(g, 8, 5 + y, 4, 2, "#e0707f"); box(g, 8, 7 + y, 1, 11, "rgba(0,0,0,.2)"); box(g, 11, 7 + y, 1, 11, "rgba(0,0,0,.2)"); }
+    } else {
+      box(g, 3, 5 + y, 2, sideLen, hair); box(g, 15, 5 + y, 2, sideLen, hair);
+      if (side) box(g, dir === "left" ? 11 : 3, 5 + y, 6, Math.max(4, sideLen), hair);
+      if (o.hair === "mangkok" || o.hair === "bob") box(g, 5, 6 + y, 10, 1, hair);
+      else if (o.hair === "belah") { box(g, 5, 6 + y, 7, 1, hair); box(g, 5, 7 + y, 3, 1, hair); }
+      else { box(g, 5, 6 + y, 3, 1, hair); box(g, 10, 6 + y, 2, 1, hair); box(g, 14, 6 + y, 1, 1, hair); }
+    }
+    if (o.hair === "jabrik") for (const [x, h] of [[4, 2], [7, 3], [10, 2], [13, 3]]) box(g, x, y + 1 - h, 2, h, hair);
+  }
+  // aksesori kepala
+  if (o.head === "topi") { box(g, 4, y - 1, 12, 4, "#d4434f"); box(g, 3, 2 + y, 14, 2, "#d4434f"); box(g, 9, y, 2, 2, "#fff"); if (!back) box(g, dir === "left" ? 1 : dir === "right" ? 13 : 5, 4 + y, dir === "down" ? 10 : 6, 1, "#a8303c"); }
+  if (o.head === "peci") { box(g, 5, y - 1, 10, 4, "#2b2436"); box(g, 6, y - 1, 8, 1, "#4a4258"); }
+  if (o.head === "pita") { box(g, 11, y, 3, 4, "#ff6f91"); box(g, 15, y, 3, 4, "#ff6f91"); box(g, 14, 1 + y, 1, 2, "#c43c62"); }
+  if (o.hat) { box(g, 2, 3 + y, 16, 2, "#e8c66a"); box(g, 6, y, 8, 3, "#e8c66a"); box(g, 6, 2 + y, 8, 1, "#a2492a"); }
+}
+const lookKey = o => [o.skinColor, o.hairHex, o.hair, o.face, o.expression, o.outfit, o.head, o.glasses, o.bag, o.gender, o.shirt, o.hat, o.adult].join(",");
+function characterSprite(look, dir, f, pose) {
+  const key = `chr|${lookKey(look)}|${dir}|${f}|${pose}`, w = 20, h = look.adult ? 32 : 29;
+  if (dir !== "right") return Assets.get(key, w, h, g => { g.translate(0, 1); paintCharacter(g, look, dir, f, pose); });
+  let c = Assets.cache.get(key);
+  if (!c) {
+    const src = characterSprite(look, "left", f, pose);
+    c = newCanvas(src.width, src.height);
+    const g = c.getContext("2d"); g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
+    Assets.cache.set(key, c);
+  }
+  return c;
+}
+// frame animasi berdasarkan jam (detik)
+function poseFrame(pose, t) {
+  if (pose === "walk") return Math.floor(t * 11) % 6;
+  if (pose === "run") return Math.floor(t * 14) % 6;
+  if (pose === "sit") return Math.floor(t * 1.2) % 2;
+  if (pose === "idle") { const p = t % 3.2; return p > 3.05 ? 3 : Math.floor(t * 1.6) % 2; }
+  return 0;
+}
+
+/* =========================================================
+   4.3 – 4.6 / 4.11 SPRITE ANIMATION CONTROLLER
+   walk & run: frame mengikuti JARAK tempuh (sinkron dengan kecepatan)
+   idle, sit, sleep: frame mengikuti waktu
+   ========================================================= */
+// s = ayunan langkah, l/r = angkat kaki kiri/kanan, b = naik-turun badan
+const CYCLE = {
+  walk: [{ s: 2, l: 0, r: 0, b: 0 }, { s: 1, l: 0, r: 1, b: 1 }, { s: 0, l: 0, r: 2, b: 1 }, { s: -2, l: 0, r: 0, b: 0 }, { s: -1, l: 1, r: 0, b: 1 }, { s: 0, l: 2, r: 0, b: 1 }],
+  run: [{ s: 3, l: 0, r: 1, b: 0 }, { s: 1, l: 0, r: 3, b: 2 }, { s: -1, l: 0, r: 2, b: 1 }, { s: -3, l: 1, r: 0, b: 0 }, { s: -1, l: 3, r: 0, b: 2 }, { s: 1, l: 2, r: 0, b: 1 }]
+};
+const STRIDE = { walk: 6, run: 9 };          // piksel tempuh per frame
+
+class Animator {
+  constructor() { this.state = "idle"; this.phase = 0; this.time = Math.random() * 3; }
+  set(state) { if (state !== this.state) { this.state = state; this.phase = 0; this.time = 0; } }
+  // mengembalikan true saat kaki menapak (untuk suara langkah)
+  update(dt, distance) {
+    this.time += dt;
+    if (!CYCLE[this.state]) return false;
+    const before = Math.floor(this.phase / 3);
+    this.phase += distance / STRIDE[this.state];
+    return Math.floor(this.phase / 3) !== before;
+  }
+  get frame() { return CYCLE[this.state] ? Math.floor(this.phase) % 6 : poseFrame(this.state, this.time); }
+}
+
+/* ---------- 4.7 Direction Lock ----------
+   Arah hanya berubah bila sumbu baru jelas lebih dominan, jadi gerak diagonal tidak berkedip */
+function lockDirection(current, x, y) {
+  if (Math.hypot(x, y) < .05) return current;            // diam: arah terakhir dipertahankan
+  const h = x > 0 ? "right" : "left", v = y > 0 ? "down" : "up";
+  const ax = Math.abs(x), ay = Math.abs(y), BIAS = 1.35;
+  if (current === h && ax > .05 && ay < ax * BIAS) return current;
+  if (current === v && ay > .05 && ax < ay * BIAS) return current;
+  return ax > ay ? h : v;
+}
+
+/* ---------- 4.8 / 4.9 Pergerakan dan tabrakan ---------- */
+class Character extends Entity {
+  constructor(o) {
+    super(Object.assign({ w: 20, h: 30, solid: { w: 10, h: 6 }, dir: "down", running: false }, o));
+    if (!this.look) this.look = { shirt: o.shirt, hairHex: o.hair, hair: o.long ? "panjang" : "pendek", gender: o.long ? "P" : "L", hat: !!o.hat, adult: !o.child };
+    this.anim = new Animator();
+  }
+  // langkah kecil (maks 2px) agar tidak menembus; tiap sumbu terpisah agar meluncur di dinding
+  move(dx, dy, manager, world) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2)), x0 = this.x, y0 = this.y;
+    for (let i = 0; i < steps; i++) {
+      if (dx && !manager.collides(this.hitbox(this.x + dx / steps, this.y), this, world)) this.x += dx / steps;
+      if (dy && !manager.collides(this.hitbox(this.x, this.y + dy / steps), this, world)) this.y += dy / steps;
+    }
+    return Math.hypot(this.x - x0, this.y - y0);
+  }
+  face(dx, dy) { this.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
+  shadow(ctx, sun) {                                  // 4.12 bayangan mengikuti pose
+    const s = this.anim.state;
+    if (s === "sleep" || (this.rest && this.rest.seat)) return;
+    const lifted = CYCLE[s] ? CYCLE[s][this.anim.frame].b : 0;
+    disc(ctx, this.x + sun.dx * 3, this.y - 1, (s === "sit" ? 9 : 7) - lifted, 3, `rgba(35,25,60,${sun.alpha + .04})`);
+  }
+  draw(ctx) {
+    const a = this.anim;
+    this.blit(ctx, characterSprite(this.look, this.dir, a.frame, a.state), 0, this.rest ? this.rest.lift : 0);
+  }
+}
+
+class Player extends Character {
+  constructor(o) { super(o); this.vx = 0; this.vy = 0; this.rest = null; this.dust = []; this.warm(); }
+  warm() {                                            // 4.15 siapkan semua sprite sekali di awal
+    for (const d of DIRS) for (const [pose, n] of [["idle", 4], ["walk", 6], ["run", 6]]) for (let f = 0; f < n; f++) characterSprite(this.look, d, f, pose);
+  }
+  stop() { this.vx = this.vy = 0; if (!this.rest) this.anim.set("idle"); }
+
+  // 4.6 duduk & tidur
+  sit(seat) {
+    this.rest = { x: this.x, y: this.y, seat: seat || null, lift: 0, armed: false };
+    this.stop();
+    if (seat) {
+      const s = seat.seat;
+      this.x = seat.x; this.y = seat.y + s.dy; this.dir = s.dir; this.rest.lift = s.lift;
+    }
+    this.anim.set("sit");
+  }
+  sleep(bed) {
+    this.stop();
+    this.rest = { x: this.x, y: this.y, bed, lift: 0, armed: false };
+    this.x = bed.x; this.y = bed.y + 1; this.dir = "down";
+    this.look = Object.assign({}, this.look, { glasses: false, bag: false, head: this.look.head === "kerudung" ? "kerudung" : "none" });
+    this.anim.set("sleep");
+  }
+  stand() {
+    if (!this.rest) return;
+    this.x = this.rest.x; this.y = this.rest.y; this.rest = null;
+    this.look = lookOf(Game.character || defaultCharacter());
+    this.anim.set("idle");
+  }
+
+  update(dt, world, manager) {
+    const a = Input.axis(), push = Math.hypot(a.x, a.y);
+    for (const d of this.dust) d.t += dt;
+    this.dust = this.dust.filter(d => d.t < .35);
+    if (this.rest) {                                  // bangun dengan menggerakkan joystick
+      this.anim.update(dt, 0);
+      if (push < .1) this.rest.armed = true;
+      else if (this.rest.armed && push > .5) this.stand();
+      return;
+    }
+    this.running = Input.running();
+    const speed = this.running ? CONFIG.player.run : CONFIG.player.walk;
+    const k = (push ? CONFIG.player.accel : CONFIG.player.brake) * dt;
+    const tx = a.x * speed, ty = a.y * speed, diff = Math.hypot(tx - this.vx, ty - this.vy);
+    if (diff <= k) { this.vx = tx; this.vy = ty; } else { this.vx += (tx - this.vx) / diff * k; this.vy += (ty - this.vy) / diff * k; }
+
+    if (push) this.dir = lockDirection(this.dir, a.x, a.y);
+    let moved = 0;
+    if (this.vx || this.vy) {
+      moved = this.move(this.vx * dt, this.vy * dt, manager, world);
+      if (moved < .01 && push) moved = this.slideCorner(a, speed * dt, manager, world);
+    }
+    const real = moved / dt;                          // animasi mengikuti gerak nyata, bukan tombol
+    this.anim.set(real < 6 ? "idle" : this.running && real > CONFIG.player.walk * .9 ? "run" : "walk");
+    if (this.anim.update(dt, moved)) {
+      AudioMan.sfx("step");
+      if (this.anim.state === "run") this.dust.push({ x: this.x - this.vx * .04, y: this.y - this.vy * .04, t: 0 });
+    }
+  }
+  // sedikit tersangkut di sudut objek: geser menyamping otomatis
+  slideCorner(a, amount, manager, world) {
+    const horizontal = Math.abs(a.x) > .8, vertical = Math.abs(a.y) > .8;
+    if (!horizontal && !vertical) return 0;
+    for (let off = 2; off <= 6; off += 2) for (const s of [-1, 1]) {
+      const ox = vertical ? off * s : 0, oy = horizontal ? off * s : 0;
+      const ahead = this.hitbox(this.x + ox + (horizontal ? Math.sign(a.x) * 2 : 0), this.y + oy + (vertical ? Math.sign(a.y) * 2 : 0));
+      if (!manager.collides(ahead, this, world)) return this.move(vertical ? s * amount : 0, horizontal ? s * amount : 0, manager, world);
+    }
+    return 0;
+  }
+  draw(ctx) {
+    for (const d of this.dust) disc(ctx, d.x, d.y - 2 - d.t * 8, 2 + d.t * 6 | 0, 2, `rgba(245,230,200,${.7 - d.t * 2})`);
+    if (this.rest && this.rest.bed) return this.drawSleeping(ctx);
+    super.draw(ctx);
+  }
+  drawSleeping(ctx) {
+    const bed = this.rest.bed, left = Math.round(bed.x) - 15, top = Math.round(bed.y) - 43;
+    const img = characterSprite(this.look, "down", 0, "sleep");
+    ctx.drawImage(img, 0, 0, img.width, 19, Math.round(bed.x - img.width / 2), top + 2, img.width, 19);   // kepala di bantal
+    const breathe = Math.sin(this.anim.time * 2) > 0 ? 1 : 0;
+    box(ctx, left + 1, top + 19 - breathe, 28, 21 + breathe, PAL.line);
+    box(ctx, left + 2, top + 20 - breathe, 26, 19 + breathe, "#e0707f");
+    box(ctx, left + 2, top + 20 - breathe, 26, 4, "#ffd1da");
+    disc(ctx, bed.x, top + 31, 7, 5 + breathe, "#ea8794");
+    for (let k = 0; k < 3; k++) { const q = (this.anim.time * .45 + k / 3) % 1; pixelText(ctx, "Z", bed.x + 12 + q * 10 + k, top + 6 - q * 18, `rgba(255,255,255,${1 - q})`); }
+  }
+}
+
+class NPC extends Character {
+  constructor(o) { super(o); this.home = { x: this.x, y: this.y }; this.wait = 1; this.vx = 0; this.vy = 0; }
+  update(dt, world, manager) {
+    this.wait -= dt;
+    if (this.wait <= 0) {
+      this.wait = 1 + Math.random() * 2;
+      const dirs = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+      [this.vx, this.vy] = dirs[Math.floor(Math.random() * dirs.length)];
+      if (Math.hypot(this.x - this.home.x, this.y - this.home.y) > 36) {
+        this.vx = Math.sign(this.home.x - this.x); this.vy = this.vx ? 0 : Math.sign(this.home.y - this.y);
+      }
+    }
+    let moved = 0;
+    if (this.vx || this.vy) { this.face(this.vx, this.vy); moved = this.move(this.vx * 25 * dt, this.vy * 25 * dt, manager, world); }
+    this.anim.set(moved > .05 ? "walk" : "idle");
+    this.anim.update(dt, moved);
+  }
+  // NPC yang diam di tempat tetap beranimasi idle
+  idle(dt) { this.anim.set("idle"); this.anim.update(dt, 0); }
+}
+
+/* ---------- 2.5 Bangunan eksterior 3/4 ---------- */
+const STYLES = {
+  home:   { w: 92,  h: 96,  roof: ["#d06050", "#e87e62", "#9c4046"], wall: "#f8e2b6", sign: "" },
+  warga:  { w: 80,  h: 90,  roof: ["#5c9a78", "#79b88e", "#417260"], wall: "#f6e9cc", sign: "" },
+  warung: { w: 96,  h: 90,  roof: ["#d89a45", "#efba5c", "#a86c34"], wall: "#f3d6a4", sign: "WARUNG", awning: "#d9535f" },
+  toko:   { w: 96,  h: 92,  roof: ["#6a78b8", "#8797d2", "#4a538a"], wall: "#e4e0ee", sign: "TOKO", awning: "#4a9a9a" },
+  sekolah:{ w: 168, h: 104, roof: ["#b8524c", "#d06c5c", "#86363e"], wall: "#fbf2dc", sign: "SEKOLAH", flag: true },
+  musholla:{ w: 100, h: 112, roof: ["#3f9486", "#5ab4a0", "#2c6c68"], wall: "#f4f6ea", sign: "MUSHOLLA", dome: true }
+};
+
+function paintBuilding(g, s, lit) {
+  const W = s.w + 12, H = s.h, cx = W / 2, wallY = H - 40, roofTop = s.dome ? 22 : 8;
+  const [roof, hi, dark] = s.roof;
+  // cerobong
+  if (!s.dome && !s.flag) { box(g, W - 30, 1, 9, 18, "#b97a62"); box(g, W - 32, 1, 13, 4, "#8d5a4c"); }
+  // dinding depan
+  box(g, 6, wallY, s.w, 40, s.wall);
+  box(g, 6, wallY, s.w, 7, "rgba(80,40,60,.22)");            // bayangan atap
+  box(g, 6, wallY, 3, 40, "#fff5"); box(g, W - 11, wallY, 5, 40, "rgba(80,40,60,.15)");
+  box(g, 6, H - 6, s.w, 6, "#9a8290"); for (let x = 8; x < W - 10; x += 10) box(g, x, H - 6, 1, 6, "#7b6474");
+  // atap: bidang atas terlihat (trapesium) dengan susunan genteng
+  const roofH = wallY - roofTop + 4;
+  for (let y = 0; y < roofH; y++) {
+    const inset = Math.round(12 * (1 - y / roofH)), row = y % 6;
+    box(g, inset, roofTop + y, W - inset * 2, 1, row === 5 ? dark : row === 0 ? hi : roof);
+    for (let x = inset + ((y / 6 | 0) % 2) * 4; x < W - inset - 1; x += 8) if (row > 0 && row < 5) box(g, x, roofTop + y, 1, 1, dark);
+  }
+  box(g, 11, roofTop - 2, W - 22, 4, hi); box(g, 11, roofTop + 2, W - 22, 1, dark);
+  box(g, 0, wallY + 3, W, 3, "#fbeed4"); box(g, 0, wallY + 6, W, 2, "#8a5a50");
+  if (s.dome) { disc(g, cx, 22, 17, 17, "#e8c75a"); disc(g, cx - 5, 16, 6, 6, "#fbe58c"); box(g, 6, 22, W - 12, 4, dark); box(g, cx - 1, 0, 2, 6, "#b8902e"); box(g, cx - 3, 1, 6, 1, "#b8902e"); }
+  // pintu
+  box(g, cx - 11, H - 31, 22, 29, "#fbeed4"); box(g, cx - 9, H - 29, 18, 27, "#8a5438");
+  box(g, cx - 7, H - 27, 6, 10, "#a96c47"); box(g, cx + 1, H - 27, 6, 10, "#a96c47"); box(g, cx - 7, H - 14, 6, 9, "#a96c47"); box(g, cx + 1, H - 14, 6, 9, "#a96c47");
+  box(g, cx + 5, H - 16, 2, 2, "#ffe08a"); box(g, cx - 13, H - 3, 26, 3, "#c9bfc0");
+  // jendela
+  const win = x => {
+    box(g, x - 1, H - 31, 20, 18, "#fbeed4"); box(g, x + 1, H - 29, 16, 14, lit ? "#ffd66e" : "#8fd0ea");
+    if (!lit) { box(g, x + 3, H - 27, 3, 5, "#d8f4fc"); box(g, x + 6, H - 27, 1, 3, "#d8f4fc"); }
+    else box(g, x + 1, H - 29, 16, 4, "#fff0b0");
+    box(g, x + 8, H - 29, 2, 14, "#8a5438"); box(g, x + 1, H - 23, 16, 1, "#8a5438");
+    box(g, x - 2, H - 13, 22, 3, "#a96c47");
+    for (let k = 0; k < 18; k += 4) { box(g, x + k, H - 16, 3, 3, "#5aa850"); box(g, x + k + 1, H - 16, 1, 1, k % 8 ? "#ffd1e0" : "#ff7f9f"); }
+  };
+  if (s.w >= 150) for (const x of [14, 42, W - 60, W - 32]) win(x);
+  else for (const x of [cx - 36, cx + 18]) win(x);
+  if (s.awning) for (let x = 8; x < W - 8; x += 8) { const c = ((x - 8) / 8) % 2 ? "#fff1dc" : s.awning; box(g, x, wallY + 7, 8, 5, c); box(g, x + 1, wallY + 12, 6, 2, c); }
+  if (s.sign) { const w = s.sign.length * 4 + 9; box(g, cx - w / 2, wallY - 9, w, 11, "#6b3f35"); box(g, cx - w / 2 + 1, wallY - 8, w - 2, 9, "#fbe8c4"); pixelText(g, s.sign, cx, wallY - 6, "#8a3a2e"); }
+  if (s.flag) { box(g, W - 4, wallY - 34, 2, 74, "#c9c4cc"); box(g, W - 16, wallY - 34, 12, 5, "#d9434f"); box(g, W - 16, wallY - 29, 12, 5, "#fff"); }
+  // lampu teras
+  box(g, cx + 13, H - 27, 4, 6, lit ? "#fff2a0" : "#e8c75a"); box(g, cx + 13, H - 28, 4, 1, "#6b3f35");
+}
+
+class Building extends Entity {
+  constructor(o) {
+    const s = STYLES[o.style];
+    super(Object.assign({ w: s.w + 12, h: s.h }, o));
+    this.s = s; this.solid = { w: s.w, h: 36 };
+  }
+  shadow(ctx, sun) {
+    const x = this.x - this.s.w / 2, y = this.y, d = sun.dx * 16;
+    ctx.fillStyle = `rgba(35,25,60,${sun.alpha})`;
+    ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x + this.s.w, y - 30); ctx.lineTo(x + this.s.w + d, y + 8); ctx.lineTo(x + d, y + 8); ctx.fill();
+  }
+  draw(ctx) {
+    const lit = Env.night > .35;
+    this.blit(ctx, Assets.get(`bld|${this.style}|${lit}`, this.w, this.h, g => paintBuilding(g, this.s, lit)));
+  }
+  lights(add) { for (const dx of [-this.s.w * .28, this.s.w * .28]) add(this.x + dx, this.y - 20, 38); add(this.x + 15, this.y - 16, 30); }
+}
+
+/* ---------- 2.4 Vegetasi dan properti ---------- */
+function canopy(g, blobs) {
+  for (const [x, y, rx, ry] of blobs) disc(g, x, y + 2, rx, ry, PAL.leaf[2]);
+  for (const [x, y, rx, ry] of blobs) disc(g, x - 1, y - 1, rx - 2, ry - 2, PAL.leaf[0]);
+  for (const [x, y, rx, ry] of blobs) disc(g, x - rx / 3, y - ry / 3, rx / 2, ry / 2, PAL.leaf[1]);
+  const rnd = seeded(99);
+  for (const [x, y, rx, ry] of blobs) for (let k = 0; k < 9; k++) box(g, x - rx * .7 + rnd() * rx * 1.2, y - ry * .7 + rnd() * ry * 1.2, 2, 1, k % 3 ? PAL.leaf[3] : PAL.leaf[2]);
+}
+// [lebar, tinggi, solid, tinggi batang (bagian yang tidak bergoyang), pelukis]
+const PROPS = {
+  tree: [44, 54, { w: 12, h: 8 }, 16, g => { box(g, 18, 34, 8, 19, "#8a5a40"); box(g, 18, 34, 3, 19, "#a87250"); box(g, 15, 50, 14, 4, "#8a5a40");
+    canopy(g, [[22, 14, 14, 13], [12, 25, 12, 11], [32, 25, 12, 11], [22, 28, 15, 12]]); }],
+  mango: [48, 56, { w: 14, h: 8 }, 16, g => { box(g, 20, 36, 8, 19, "#7d5238"); box(g, 17, 52, 14, 4, "#7d5238");
+    canopy(g, [[24, 15, 16, 14], [13, 28, 13, 12], [35, 28, 13, 12], [24, 31, 17, 12]]);
+    for (const [x, y] of [[12, 28], [30, 18], [36, 33], [21, 36]]) { box(g, x, y, 1, 3, "#35704a"); disc(g, x + 1, y + 5, 3, 3, "#ffb83d"); box(g, x, y + 3, 1, 2, "#ffe07a"); } }],
+  palm: [48, 72, { w: 10, h: 6 }, 46, g => { for (let y = 24; y < 71; y += 4) { const x = 21 + Math.round(Math.sin(y / 20) * 3); box(g, x, y, 6, 4, "#a87a52"); box(g, x, y + 3, 6, 1, "#7d5638"); }
+    for (const [dx, dy] of [[-1, 0], [1, 0], [-.8, -.7], [.8, -.7], [-.5, .6], [.6, .6], [0, -1]]) for (let k = 0; k < 20; k++) { const x = 24 + dx * k, y = 22 + dy * k + k * k / 38; disc(g, x, y, 3, 2, k % 4 < 2 ? PAL.leaf[1] : PAL.leaf[0]); }
+    disc(g, 21, 25, 4, 4, "#8a6a35"); disc(g, 28, 26, 4, 4, "#a07c3e"); }],
+  banana: [36, 40, { w: 10, h: 6 }, 10, g => { box(g, 15, 18, 6, 22, "#8fbf5a");
+    for (const [x, y, rx, ry] of [[9, 14, 9, 5], [27, 13, 9, 5], [17, 8, 6, 9], [8, 23, 8, 4], [28, 23, 8, 4]]) { disc(g, x, y, rx, ry, "#5fae52"); box(g, x - rx + 2, y, rx * 2 - 4, 1, "#a8dc74"); }
+    box(g, 20, 22, 5, 8, "#f4d24e"); box(g, 22, 22, 1, 8, "#c9a032"); }],
+  bamboo: [32, 56, { w: 24, h: 8 }, 8, g => { for (const [x, t] of [[4, 12], [11, 3], [18, 9], [25, 17]]) { box(g, x, t, 3, 56 - t, "#9cc460"); box(g, x, t, 1, 56 - t, "#c4e084");
+    for (let y = t + 8; y < 54; y += 10) box(g, x - 1, y, 5, 1, "#5f8a3e"); for (let k = 0; k < 4; k++) { box(g, x + (k % 2 ? 3 : -4), t + k * 7, 5, 2, PAL.leaf[1]); box(g, x - 2, t - 2, 7, 2, PAL.leaf[0]); } } }],
+  bush: [22, 16, { w: 16, h: 7 }, 5, g => { canopy(g, [[7, 9, 7, 6], [15, 9, 7, 6], [11, 7, 7, 6]]); for (const [x, y] of [[5, 7], [14, 5], [17, 11]]) { box(g, x, y, 3, 3, "#ff8fb0"); box(g, x + 1, y + 1, 1, 1, "#fff2a8"); } }],
+  flower: [14, 11, null, 3, g => { for (const [x, y, c] of [[1, 3, "#ff7f9f"], [6, 0, "#ffe05c"], [10, 4, "#c99cff"]]) { box(g, x + 1, y + 2, 1, 9 - y, "#4c9455"); box(g, x, y + 1, 3, 1, c); box(g, x + 1, y, 1, 3, c); box(g, x + 1, y + 1, 1, 1, "#fff"); } }],
+  grass: [14, 11, null, 2, g => { for (const [x, h] of [[0, 6], [2, 9], [5, 11], [8, 8], [11, 10], [13, 5]]) { box(g, x, 11 - h, 1, h, h > 8 ? PAL.grass[3] : PAL.leaf[1]); } box(g, 0, 9, 14, 2, PAL.grass[2]); }],
+  crop: [14, 13, null, 3, g => { box(g, 6, 5, 2, 8, "#4c9455"); disc(g, 4, 6, 4, 3, "#7fcf5c"); disc(g, 10, 5, 4, 3, "#6cb860"); box(g, 3, 9, 3, 3, "#e8553f"); box(g, 9, 8, 3, 3, "#e8553f"); }],
+  rock: [18, 12, { w: 14, h: 6 }, 0, g => { disc(g, 9, 7, 9, 5, PAL.stone[2]); disc(g, 8, 6, 7, 4, PAL.stone[0]); disc(g, 6, 4, 3, 2, PAL.stone[1]); }],
+  sign: [18, 20, { w: 10, h: 5 }, 0, g => { box(g, 8, 10, 3, 10, "#8a5638"); box(g, 0, 0, 18, 12, "#d29a65"); box(g, 3, 3, 12, 1, "#6b3f35"); box(g, 3, 6, 9, 1, "#6b3f35"); box(g, 3, 9, 11, 1, "#6b3f35"); }],
+  fence: [16, 14, { w: 16, h: 5 }, 0, g => { box(g, 0, 4, 16, 2, "#d29a65"); box(g, 0, 9, 16, 2, "#d29a65"); box(g, 2, 1, 3, 13, "#e8bc84"); box(g, 10, 1, 3, 13, "#e8bc84"); }],
+  lamp: [12, 38, { w: 6, h: 4 }, 0, g => { box(g, 5, 8, 2, 29, "#5a5670"); box(g, 3, 35, 6, 3, "#5a5670"); box(g, 2, 2, 8, 7, "#ffe9a0"); box(g, 1, 0, 10, 2, "#5a5670"); box(g, 3, 3, 2, 4, "#fff"); }],
+  bench: [30, 16, { w: 28, h: 7 }, 0, g => { box(g, 0, 0, 30, 5, "#b97d4e"); box(g, 0, 7, 30, 4, "#d29a65"); box(g, 2, 5, 3, 11, "#8a5638"); box(g, 25, 5, 3, 11, "#8a5638"); }],
+  well: [28, 34, { w: 26, h: 12 }, 0, g => { box(g, 4, 8, 3, 18, "#8a5638"); box(g, 21, 8, 3, 18, "#8a5638"); box(g, 0, 2, 28, 8, "#c4594e"); box(g, 3, 0, 22, 3, "#dc765e"); box(g, 2, 22, 24, 12, PAL.stone[0]); disc(g, 14, 23, 12, 4, PAL.stone[1]); disc(g, 14, 23, 8, 2, "#2f5c80"); }],
+  chair: [14, 18, null, 0, g => { box(g, 2, 0, 10, 9, "#b97d4e"); box(g, 3, 2, 8, 2, "#e8bc84"); box(g, 3, 5, 8, 2, "#d29a65"); box(g, 1, 9, 12, 4, "#d29a65"); box(g, 2, 13, 2, 5, "#8a5638"); box(g, 10, 13, 2, 5, "#8a5638"); }],
+  rail: [16, 12, { w: 16, h: 4 }, 0, g => { box(g, 0, 1, 16, 3, "#e8bc84"); box(g, 0, 6, 16, 2, "#b97d4e"); box(g, 6, 0, 4, 12, "#d29a65"); }],
+  // perabot interior
+  bed: [30, 44, { w: 30, h: 36 }, 0, g => { box(g, 0, 0, 30, 14, "#8a5638"); box(g, 2, 3, 26, 38, "#fbf3e4"); box(g, 6, 6, 18, 9, "#fff"); box(g, 2, 18, 26, 22, "#e0707f"); box(g, 2, 18, 26, 4, "#ffd1da"); for (let x = 6; x < 26; x += 8) box(g, x, 28, 3, 3, "#ffd1da"); box(g, 0, 40, 30, 4, "#8a5638"); }],
+  table: [36, 28, { w: 36, h: 16 }, 0, g => { box(g, 3, 14, 4, 14, "#8a5638"); box(g, 29, 14, 4, 14, "#8a5638"); box(g, 0, 6, 36, 10, "#d29a65"); box(g, 0, 16, 36, 4, "#a96c47"); box(g, 7, 1, 7, 8, "#9fd8ee"); disc(g, 25, 10, 6, 3, "#fff"); disc(g, 25, 9, 3, 2, "#ffb83d"); }],
+  shelf: [36, 38, { w: 36, h: 10 }, 0, g => { box(g, 0, 0, 36, 38, "#8a5638"); for (let r = 0; r < 3; r++) { box(g, 2, 2 + r * 12, 32, 10, "#5c3a30"); for (let i = 0; i < 8; i++) box(g, 3 + i * 4, 4 + r * 12 + i % 2, 3, 8 - i % 2, ["#d9535f", "#5a8fd0", "#6cb860", "#efba5c", "#a97ad0"][(i + r) % 5]); } }],
+  cupboard: [30, 40, { w: 30, h: 10 }, 0, g => { box(g, 0, 0, 30, 40, "#b97d4e"); box(g, 2, 3, 12, 32, "#d29a65"); box(g, 16, 3, 12, 32, "#d29a65"); box(g, 11, 18, 2, 4, "#ffe08a"); box(g, 17, 18, 2, 4, "#ffe08a"); }],
+  stove: [28, 28, { w: 28, h: 12 }, 0, g => { box(g, 0, 6, 28, 22, "#c9c4d0"); box(g, 0, 6, 28, 5, "#8a8698"); disc(g, 8, 8, 5, 2, "#3a2538"); disc(g, 20, 8, 5, 2, "#3a2538"); box(g, 3, 0, 11, 8, "#d9535f"); box(g, 4, 16, 20, 9, "#8a8698"); }],
+  counter: [72, 28, { w: 72, h: 12 }, 0, g => { box(g, 0, 8, 72, 20, "#b97d4e"); box(g, 0, 6, 72, 6, "#e8bc84"); for (let x = 4; x < 68; x += 17) box(g, x, 15, 13, 10, "#d29a65"); for (let i = 0; i < 4; i++) { box(g, 6 + i * 17, 0, 9, 8, "#d8f4fc"); box(g, 7 + i * 17, 3, 7, 5, ["#efba5c", "#d9535f", "#6cb860", "#a97ad0"][i]); } }],
+  desk: [26, 22, { w: 26, h: 10 }, 0, g => { box(g, 0, 4, 26, 8, "#d29a65"); box(g, 0, 12, 26, 3, "#a96c47"); box(g, 2, 15, 3, 7, "#8a5638"); box(g, 21, 15, 3, 7, "#8a5638"); box(g, 7, 5, 9, 5, "#fff"); box(g, 18, 5, 2, 5, "#d9535f"); }],
+  plant: [16, 26, { w: 12, h: 6 }, 10, g => { canopy(g, [[8, 8, 7, 7], [5, 13, 5, 5], [11, 13, 5, 5]]); box(g, 3, 17, 10, 9, "#c4694e"); box(g, 2, 17, 12, 3, "#dc8a62"); }],
+  rug: [56, 36, null, 0, g => { box(g, 0, 0, 56, 36, "#b8505c"); box(g, 3, 3, 50, 30, "#efba5c"); box(g, 7, 7, 42, 22, "#b8505c"); for (let x = 12; x < 44; x += 10) { box(g, x, 16, 4, 4, "#fbe8c4"); } }],
+  mat: [26, 12, null, 0, g => { box(g, 0, 0, 26, 12, "#9a7444"); box(g, 2, 2, 22, 8, "#cfa866"); for (let x = 4; x < 22; x += 3) box(g, x, 3, 1, 6, "#b48a50"); }]
+};
+const SWAY = new Set(["tree", "mango", "palm", "banana", "bamboo", "bush", "flower", "grass", "crop"]);
+const FADE = new Set(["tree", "mango", "palm", "banana", "bamboo"]);
+
+class Prop extends Entity {
+  constructor(o) {
+    const [w, h, solid] = PROPS[o.type];
+    super(Object.assign({ w, h, solid, layer: o.type === "rug" || o.type === "mat" ? LAYER.DECAL : LAYER.OBJECT }, o));
+    this.phase = (this.x * 7 + this.y * 3) % 10;
+  }
+  image() { const [w, h, , , paint] = PROPS[this.type]; return Assets.get("prop|" + this.type, w, h, paint, !["grass", "flower", "rug"].includes(this.type)); }
+  shadow(ctx, sun) {
+    if (this.layer === LAYER.DECAL || this.h < 14 || this.type === "rail") return;
+    const rx = Math.round(this.w * .38);
+    disc(ctx, this.x + sun.dx * this.h * .18, this.y - 1, rx, Math.max(2, rx * .35 | 0), `rgba(35,25,60,${sun.alpha})`);
+  }
+  // 2.9 bagian atas bergeser 1px (angin), batang tetap
+  draw(ctx) {
+    const img = this.image(), trunk = PROPS[this.type][3];
+    if (!SWAY.has(this.type)) return this.blit(ctx, img);
+    const speed = Env.weather === "hujan" ? 3.5 : 1.4;
+    const s = Math.round(Math.sin(Env.time * speed + this.phase) * .9);
+    const x = Math.round(this.x - img.width / 2), y = Math.round(this.y) - img.height + 1, cut = img.height - trunk;
+    ctx.drawImage(img, 0, 0, img.width, cut, x + s, y, img.width, cut);
+    ctx.drawImage(img, 0, cut, img.width, trunk, x, y + cut, img.width, trunk);
+  }
+  lights(add) { if (this.type === "lamp") add(this.x, this.y - 32, 66); }
+}
+
+const Entities = {
+  list: [],
+  clear() { this.list.length = 0; },
+  add(e) { this.list.push(e); return e; },
+  update(dt, world) { for (const e of this.list) if (e.active) e.update(dt, world, this); },
+  collides(b, self, world) {
+    if (!b) return false;
+    if (b.x < world.edge.l || b.y < world.edge.t || b.x + b.w > world.w - world.edge.r || b.y + b.h > world.h - world.edge.b) return true;
+    const m = world.map;
+    if (m.solidAt(b.x, b.y) || m.solidAt(b.x + b.w, b.y) || m.solidAt(b.x, b.y + b.h) || m.solidAt(b.x + b.w, b.y + b.h)) return true;
+    const hit = r => r && b.x < r.x + r.w && b.x + b.w > r.x && b.y < r.y + r.h && b.y + b.h > r.y;
+    const now = self && self.hitbox();
+    const stuck = r => now && r && now.x < r.x + r.w && now.x + now.w > r.x && now.y < r.y + r.h && now.y + now.h > r.y;
+    return this.list.some(e => { if (e === self || !e.active) return false; const r = e.hitbox(); return hit(r) && !stuck(r); });
+  },
+  nearest(p, range) {
+    const d = { up: [0, -12], down: [0, 8], left: [-14, -3], right: [14, -3] }[p.dir];
+    const px = p.x + d[0], py = p.y + d[1];
+    let best = null, bestD = range;
+    for (const e of this.list) {
+      if (e === p || !(e.text || e.door || e.seat || e.bed)) continue;
+      const half = e instanceof Building ? 10 : e.w / 2;
+      const dist = Math.hypot(Math.max(0, Math.abs(px - e.x) - half), py - (e.y - 3));
+      if (dist < bestD) { best = e; bestD = dist; }
+    }
+    return best;
+  },
+  render(ctx, sun) {
+    const visible = this.list.filter(e => e.active && Camera.isVisible(e.bounds()));
+    visible.sort((a, b) => a.layer - b.layer || a.y - b.y);
+    for (const e of visible) if (e.layer === LAYER.DECAL) e.draw(ctx);
+    for (const e of visible) e.shadow(ctx, sun);
+    const p = Scenes.player;
+    for (const e of visible) {
+      if (e.layer === LAYER.DECAL) continue;
+      // benda yang menutupi pemain dibuat tembus pandang
+      const hides = p && (e instanceof Building || FADE.has(e.type)) && p.y < e.y && Math.abs(p.x - e.x) < e.w / 2 && p.y > e.y - e.h + 8;
+      if (hides) ctx.globalAlpha = .5;
+      e.draw(ctx);
+      ctx.globalAlpha = 1;
+    }
+    return visible.length;
+  }
+};
+
+/* =========================================================
+   1.5 (B) SCENE MANAGER + PETA DUNIA
+   ========================================================= */
+// dy = posisi kaki pemain relatif objek (+ digambar di depan, - di belakang), lift = tinggi dudukan
+const BENCH = { dir: "down", dy: 1, lift: -3 }, CHAIR = { dir: "up", dy: -1, lift: -6 };
+const chair = (add, x, y) => prop(add, "chair", x, y, { name: "Kursi", seat: CHAIR });
+const prop = (add, type, x, y, extra) => add(new Prop(Object.assign({ type, x, y }, extra)));
+
+function villageMap() {
+  const m = new TileMap(80, 56, T.GRASS);
+  m.rect(0, 18, 80, 3, T.DIRT);                                   // jalan kampung
+  m.rect(24, 21, 3, 20, T.DIRT);                                  // jalan penghubung
+  for (const x of [7, 15, 22, 30]) m.rect(x, 17, 2, 1, T.STONE);
+  m.rect(35, 16, 15, 2, T.STONE);                                 // halaman sekolah
+  m.rect(62, 17, 13, 1, T.STONE);
+  m.rect(33, 35, 14, 1, T.STONE); m.rect(26, 36, 22, 2, T.DIRT);
+  m.rect(0, 41, 80, 1, T.SIDEWALK); m.rect(0, 42, 80, 4, T.ASPHALT); m.rect(0, 46, 80, 1, T.SIDEWALK);   // jalan raya
+  for (let y = 0; y < 56; y++) {                                  // sungai berkelok
+    const x = 52 + Math.round(Math.sin(y / 7) * 1.4);
+    m.rect(x - 1, y, 1, 1, T.SAND); m.rect(x, y, 5, 1, T.WATER); m.rect(x + 5, y, 1, 1, T.SAND);
+  }
+  for (const [y, h, t] of [[18, 3, T.BRIDGE], [41, 6, T.DECK]])   // jembatan
+    for (let j = y; j < y + h; j++) for (let i = 49; i < 60; i++) if (m.get(i, j) === T.WATER || m.get(i, j) === T.SAND) m.rect(i, j, 1, 1, t);
+  m.rect(63, 25, 13, 11, T.SAND); m.rect(65, 26, 9, 9, T.WATER); m.rect(64, 28, 11, 5, T.WATER);          // kolam
+  m.rect(3, 24, 18, 14, T.DIRT);                                  // sawah berpetak
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) m.rect(4 + c * 9, 25 + r * 7, 7, 5, T.PADDY);
+  m.rect(4, 49, 14, 5, T.SOIL);                                   // kebun
+  return m;
+}
+
+function interior(cols, rows, floor, wall, trim) {
+  return {
+    w: cols * 16, h: rows * 16, indoor: true, edge: { l: 10, t: 62, r: 10, b: 8 }, bg: "#1c1526",
+    spawn: { x: cols * 8, y: rows * 16 - 18 },
+    makeMap() { return new TileMap(cols, rows, floor); },
+    decorate(g, w, h) {
+      box(g, 0, 0, w, 58, wall);
+      for (let x = 12; x < w; x += 16) box(g, x, 6, 2, 36, "rgba(255,255,255,.28)");
+      box(g, 0, 0, w, 5, "#6b4438"); box(g, 0, 40, w, 14, trim); box(g, 0, 40, w, 2, "#fbeed4");
+      for (let x = 8; x < w; x += 12) box(g, x, 43, 1, 11, "rgba(0,0,0,.18)");
+      box(g, 0, 54, w, 4, "#6b4438"); box(g, 0, 58, w, 5, "rgba(60,30,60,.2)");
+      box(g, 0, 0, 8, h, "#7d5344"); box(g, w - 8, 0, 8, h, "#7d5344"); box(g, 8, 0, 2, h, "#a87462"); box(g, w - 10, 0, 2, h, "#5c3a30");
+      box(g, 0, h - 6, w, 6, "#7d5344"); box(g, w / 2 - 15, h - 6, 30, 6, "#3a2538");
+    }
+  };
+}
+// Jendela interior; kacanya mengikuti waktu sehingga digambar tiap frame
+function drawWindows(ctx, list) {
+  const sky = Env.night > .5 ? "#2c3568" : Env.weather !== "cerah" ? "#a8b4c4" : Env.night > .1 ? "#f2a878" : "#9fdcf4";
+  for (const x of list) {
+    box(ctx, x - 20, 10, 40, 28, "#6b3f35"); box(ctx, x - 18, 12, 36, 24, "#fbeed4"); box(ctx, x - 16, 14, 32, 20, sky);
+    if (Env.night > .5) for (const [a, b] of [[-11, 18], [6, 16], [10, 27]]) box(ctx, x + a, b, 1, 1, "#fff");
+    else { box(ctx, x - 11, 18, 9, 3, "#fff"); box(ctx, x - 9, 16, 5, 2, "#fff"); }
+    if (Env.weather === "hujan") for (let k = 0; k < 6; k++) box(ctx, x - 14 + k * 5, 14 + (Env.time * 40 + k * 9) % 16, 1, 4, "#e8f6ff");
+    box(ctx, x - 1, 14, 2, 20, "#8a5638"); box(ctx, x - 20, 36, 40, 3, "#a96c47");
+    box(ctx, x - 22, 8, 7, 30, "#e0707f"); box(ctx, x + 15, 8, 7, 30, "#e0707f"); box(ctx, x - 23, 7, 46, 3, "#8a5638");
+    if (Env.night < .5 && Env.weather === "cerah") {       // berkas cahaya matahari
+      ctx.fillStyle = "rgba(255,240,170,.16)";
+      ctx.beginPath(); ctx.moveTo(x - 16, 58); ctx.lineTo(x + 16, 58); ctx.lineTo(x + 40, 124); ctx.lineTo(x + 4, 124); ctx.fill();
+    }
+  }
+}
+const exitMat = (add, w, h, x, y) => prop(add, "mat", w / 2, h - 6, { name: "Pintu Keluar", door: { scene: "desa", x, y } });
+
+const SCENES = {
+  desa: {
+    title: "Desa Lestari", w: 1280, h: 896, edge: { l: 4, t: 20, r: 4, b: 4 }, spawn: { x: 128, y: 296 }, bg: "#35704a",
+    makeMap: villageMap,
+    decorate(g) {
+      for (let x = 4; x < 1280; x += 32) if (x < 668 || x > 722) box(g, x, 703, 16, 2, "#f6e9a8");   // marka jalan
+      for (let y = 676; y < 736; y += 10) box(g, 676, y, 40, 5, "#eee9ee");                           // zebra cross
+      for (const [x, y] of [[1070, 430], [1130, 520], [1090, 545], [1160, 455]]) { disc(g, x, y, 6, 3, "#4c9455"); box(g, x, y - 2, 2, 2, "#ff9fbf"); }
+    },
+    build(add) {
+      const house = (style, x, y, extra) => add(new Building(Object.assign({ style, x, y }, extra)));
+      house("home", 128, 270, { door: { scene: "rumah", x: 160, y: 190 }, name: "Rumah Keluarga" });
+      house("warga", 256, 270, { name: "Rumah Bu Ani", text: "Pintunya tertutup. Sepertinya sedang memasak." });
+      house("warung", 372, 270, { door: { scene: "warung", x: 144, y: 174 }, name: "Warung Bu Sari" });
+      house("toko", 496, 270, { name: "Toko Serba Ada", text: "Toko akan buka pada tahap berikutnya." });
+      house("sekolah", 680, 256, { door: { scene: "sekolah", x: 200, y: 222 }, name: "Sekolah" });
+      house("musholla", 1096, 270, { name: "Musholla", text: "Suasananya tenang dan teduh." });
+      house("warga", 576, 560, { name: "Rumah Pak Budi", text: "Ada sandal di teras. Rumah yang rapi." });
+      house("home", 712, 560, { name: "Rumah Keluarga Rina", text: "Terdengar tawa anak-anak dari dalam." });
+      prop(add, "sign", 208, 288, { name: "Papan Desa", text: "Selamat datang di Desa Lestari!" });
+      prop(add, "well", 470, 420, { name: "Sumur Desa", text: "Airnya jernih dan dingin." });
+      prop(add, "bench", 1100, 590, { name: "Bangku Kolam", seat: BENCH });
+      prop(add, "bench", 350, 345, { name: "Bangku", seat: BENCH });
+      add(new NPC({ x: 330, y: 316, shirt: "#e0707f", hair: "#33243f", long: true, name: "Kak Sari", text: "Hai, {nama}! Mampir ke warung Ibu, ya." }));
+      add(new NPC({ x: 480, y: 450, shirt: "#7a9a4a", hair: "#c8c0bc", hat: true, name: "Pak Budi", text: "Udara kampung memang segar. Jangan lupa istirahat, Nak." }));
+      add(new NPC({ x: 660, y: 292, shirt: "#fbf3e4", hair: "#4a2e38", child: true, name: "Dimas", text: "{nama}, aku mau ke sekolah. Perpustakaannya seru, lho!" }));
+      add(new NPC({ x: 1090, y: 570, shirt: "#a97ad0", hair: "#a8503c", long: true, name: "Rina", text: "Kalau malam, di dekat kolam banyak kunang-kunang." }));
+      for (const x of [60, 232, 440, 560, 784, 940, 1010, 1200]) prop(add, "lamp", x, 342);
+      for (const x of [100, 300, 520, 780, 1000, 1200]) prop(add, "lamp", x, 668);
+      for (const x of [808, 936]) for (let k = 0; k < 2; k++) for (const y of [286, 342]) prop(add, "rail", x + k * 16 - 8, y);
+      for (const [type, list] of [
+        ["tree", [[40,90],[100,140],[200,100],[330,120],[440,90],[560,130],[800,150],[980,100],[1050,160],[1180,110],[1240,200],[30,860],[300,830],[360,870],[640,850],[980,820],[1240,850],[1240,420],[950,450],[480,600],[360,560],[760,430],[640,420]]],
+        ["mango", [[60,240],[305,262],[560,262],[420,500],[648,552],[1010,262],[1200,600],[990,620]]],
+        ["palm", [[800,262],[1020,420],[1240,300],[988,370],[800,640],[960,890],[1220,660]]],
+        ["banana", [[190,262],[630,612],[520,566],[780,556],[1190,262],[330,640],[360,630]]],
+        ["bamboo", [[20,180],[44,184],[760,100],[784,96],[1130,830],[1156,826],[40,640],[66,646]]],
+        ["bush", [[80,278],[178,278],[310,280],[434,280],[565,280],[588,276],[776,276],[1036,278],[1156,278],[360,420],[450,600],[620,640],[940,560],[200,640],[1100,380]]],
+        ["rock", [[800,420],[975,520],[794,800],[1010,380],[1210,560]]],
+        ["fence", [[520,598],[536,598],[552,598],[600,598],[616,598],[632,598]]]
+      ]) for (const [x, y] of list) prop(add, type, x, y);
+      for (let y = 792; y < 864; y += 16) for (let x = 76; x < 288; x += 22) prop(add, "crop", x, y);
+      for (let x = 72; x <= 280; x += 16) prop(add, "fence", x, 778);
+      // rumput liar dan bunga disebar hanya di atas tile rumput
+      const rnd = seeded(777), map = Scenes.map;
+      for (let i = 0; i < 380; i++) {
+        const x = 16 + rnd() * 1248 | 0, y = 30 + rnd() * 850 | 0;
+        if (map.get(x / 16 | 0, y / 16 | 0) === T.GRASS) prop(add, i % 3 ? "grass" : "flower", x, y);
+      }
+    }
+  },
+  rumah: Object.assign(interior(20, 13, T.WOOD, "#f6d9b0", "#c98a62"), {
+    title: "Rumah Keluarga", windows: [92, 192],
+    build(add) {
+      prop(add, "bed", 34, 110, { name: "Tempat Tidurmu", bed: true });
+      prop(add, "shelf", 142, 70, { name: "Rak Buku", text: "Penuh cerita tentang kehidupan di kampung." });
+      prop(add, "cupboard", 246, 70); prop(add, "stove", 290, 72, { name: "Kompor", text: "Belum ada bahan masakan." });
+      prop(add, "table", 254, 144); chair(add, 254, 160); prop(add, "rug", 160, 160); prop(add, "plant", 24, 192); prop(add, "plant", 296, 192);
+      add(new NPC({ x: 224, y: 128, shirt: "#6cae8a", hair: "#4a2e38", long: true, name: "Ibu", text: "Hati-hati di jalan, {nama}. Sekolahmu ada di sebelah timur." })).update = NPC.prototype.idle;
+      exitMat(add, 320, 208, 128, 290);
+    }
+  }),
+  warung: Object.assign(interior(18, 12, T.CERAMIC, "#f2e2b4", "#7fae8a"), {
+    title: "Warung Bu Sari", windows: [60, 228],
+    build(add) {
+      prop(add, "shelf", 128, 70); prop(add, "shelf", 166, 70);
+      prop(add, "counter", 144, 112, { name: "Etalase", text: "Ada kerupuk, permen, dan gorengan hangat. Belum dijual dulu." });
+      add(new NPC({ x: 144, y: 94, shirt: "#e0707f", hair: "#33243f", long: true, name: "Bu Sari", text: "Silakan lihat-lihat dulu, Nak." })).update = NPC.prototype.idle;
+      prop(add, "table", 46, 150); prop(add, "table", 242, 150); chair(add, 46, 166); chair(add, 242, 166); prop(add, "plant", 266, 86);
+      exitMat(add, 288, 192, 372, 290);
+    }
+  }),
+  sekolah: Object.assign(interior(25, 15, T.CERAMIC, "#e4eef0", "#6a9ac0"), {
+    title: "Sekolah", windows: [58, 342],
+    build(add) {
+      for (let y = 128; y <= 192; y += 32) for (const x of [80, 136, 264, 320]) { prop(add, "desk", x, y); chair(add, x, y + 11); }
+      prop(add, "table", 200, 88, { name: "Meja Guru", text: "Tumpukan buku tugas menunggu dinilai." });
+      prop(add, "shelf", 118, 70, { name: "Rak Perpustakaan", text: "Buku-bukunya tertata rapi." }); prop(add, "cupboard", 282, 70);
+      exitMat(add, 400, 240, 680, 280);
+    },
+    wallArt(ctx) { box(ctx, 154, 10, 92, 34, "#8a5638"); box(ctx, 157, 13, 86, 28, "#3f7a60"); pixelText(ctx, "SELAMAT BELAJAR", 200, 20, "#e8f6e0"); box(ctx, 168, 32, 40, 1, "#e8f6e0"); }
+  })
+};
+
+const Scenes = {
+  id: "desa", data: null, map: null, ground: null, cache: {}, player: null, fade: 0, pending: null,
+  prepare(id) {                      // peta dilukis sekali lalu disimpan
+    if (!this.cache[id]) {
+      const s = SCENES[id], map = s.makeMap(), ground = map.bake();
+      if (s.decorate) s.decorate(ground.getContext("2d"), s.w, s.h);
+      this.cache[id] = { map, ground };
+    }
+    return this.cache[id];
+  },
+  load(id, x, y, dir) {
+    const s = SCENES[id];
+    if (!s) throw new Error("Scene tidak ditemukan: " + id);
+    this.id = id; this.data = s;
+    const c = this.prepare(id);
+    this.map = s.map = c.map; this.ground = c.ground;
+    Entities.clear();
+    s.build(e => Entities.add(e));
+    this.player = Entities.add(new Player({ x: x ?? s.spawn.x, y: y ?? s.spawn.y, dir: dir || "down",
+      look: lookOf(Game.character || defaultCharacter()) }));
+    // posisi simpanan yang kini terhalang dikembalikan ke titik awal
+    if (Entities.collides(this.player.hitbox(), this.player, s)) Object.assign(this.player, s.spawn);
+    Env.resetParticles();
+    Camera.setBounds(s.w, s.h); Camera.follow(this.player); Camera.update(0, true);
+  },
+  change(door) { if (this.pending) return; this.pending = door; Input.reset(); AudioMan.sfx("door"); },
+  updateFade(dt) {
+    if (this.pending) {
+      this.fade = Math.min(1, this.fade + dt * 4);
+      if (this.fade === 1) {
+        const d = this.pending; this.pending = null;
+        this.load(d.scene, d.x, d.y, d.scene === "desa" ? "down" : "up");
+        Game.save(true);
+      }
+    } else this.fade = Math.max(0, this.fade - dt * 4);
+  }
+};
+
+/* =========================================================
+   2.7 + 2.9 + 2.11 LINGKUNGAN: cahaya, cuaca, partikel
+   ========================================================= */
+const TIMES = { pagi: 420, siang: 720, sore: 1055, malam: 1290 };
+const Env = {
+  time: 0, auto: "cerah", timer: 90, parts: [], lightMap: newCanvas(1, 1), glow: null,
+  get weather() { return Settings.weather === "auto" ? this.auto : Settings.weather; },
+  get hour() { return (TIMES[Settings.timeMode] ?? Game.minutes) / 60; },
+  get night() { if (UI.state === "menu" && Settings.timeMode === "auto") return 0; const h = this.hour; return h >= 17 ? clamp((h - 17) / 2.5, 0, 1) : clamp((7 - h) / 1.5, 0, 1); },
+  get sun() {
+    const dx = clamp((this.hour - 12) / 6, -1, 1);
+    return { dx, alpha: .24 * (1 - this.night * .7) * (this.weather === "cerah" ? 1 : .55) };
+  },
+  resetParticles() {
+    this.parts.length = 0;
+    for (let i = 0; i < 90; i++) this.parts.push({ u: Math.random(), v: Math.random(), s: .6 + Math.random() * .7, p: Math.random() * 6.28 });
+  },
+  update(dt) {
+    this.time += dt;
+    this.timer -= dt;
+    if (this.timer <= 0) {
+      this.timer = 80 + Math.random() * 100;
+      const next = { cerah: ["cerah", "mendung"], mendung: ["cerah", "hujan"], hujan: ["mendung", "cerah"] }[this.auto];
+      this.auto = next[Math.random() * 2 | 0];
+    }
+  },
+  // Efek yang menempel di dunia: asap, daun gugur, kupu-kupu, riak hujan
+  drawWorld(ctx) {
+    if (Scenes.data.indoor) return;
+    const t = this.time, a = Camera.screenToWorld(0, 0), b = Camera.screenToWorld(Display.w, Display.h), w = b.x - a.x, h = b.y - a.y;
+    const wrap = (v, size) => ((v % size) + size) % size;
+    const place = (u, v, vx, vy) => [a.x + wrap(u * 1300 + vx - a.x, w), a.y + wrap(v * 900 + vy - a.y, h)];
+    for (const e of Entities.list) if (e instanceof Building && !e.s.dome && !e.s.flag && Camera.isVisible(e.bounds()))
+      for (let k = 0; k < 3; k++) { const q = (t * .35 + k / 3) % 1; disc(ctx, e.x + e.s.w / 2 - 18 + Math.sin(q * 5) * 3 + q * 8, e.y - e.h - q * 22, 2 + q * 4, 2 + q * 3, `rgba(245,240,250,${.55 * (1 - q)})`); }
+    if (this.weather === "hujan") {
+      for (let i = 0; i < 40; i++) { const p = this.parts[i], q = (t * 1.6 * p.s + p.p) % 1, [x, y] = place(p.u, p.v, 0, 0); box(ctx, x - q * 4, y, 1 + q * 8, 1, `rgba(220,240,255,${.7 * (1 - q)})`); }
+      return;
+    }
+    for (let i = 0; i < 14; i++) { const p = this.parts[i], [x, y] = place(p.u, p.v, t * 12 * p.s + Math.sin(t * 2 + p.p) * 8, t * 9 * p.s); box(ctx, x, y, Math.sin(t * 5 + p.p) > 0 ? 3 : 2, 2, i % 3 ? "#8fcf62" : "#f0b45a"); }
+    if (this.night < .2 && this.weather === "cerah") for (let i = 14; i < 20; i++) {
+      const p = this.parts[i], [x, y] = place(p.u, p.v, Math.sin(t * .7 + p.p) * 30, Math.cos(t * .9 + p.p) * 20 + Math.sin(t * 6) * 2);
+      const open = Math.sin(t * 12 + p.p) > 0 ? 3 : 1, c = ["#ff9fbf", "#fff", "#ffe05c"][i % 3];
+      box(ctx, x - open, y, open, 3, c); box(ctx, x + 1, y, open, 3, c); box(ctx, x, y, 1, 3, PAL.line);
+    }
+  },
+  // Efek layar: gelap malam dengan lubang cahaya, awan, hujan
+  drawOverlay(ctx) {
+    const indoor = Scenes.data.indoor, night = this.night, w = Display.w, h = Display.h, wx = this.weather, t = this.time;
+    if (!indoor && wx !== "cerah") { ctx.fillStyle = wx === "hujan" ? "rgba(50,65,110,.28)" : "rgba(110,120,150,.22)"; ctx.fillRect(0, 0, w, h); }
+    if (!indoor && wx === "mendung") { ctx.fillStyle = "rgba(45,45,80,.1)"; for (let i = 0; i < 4; i++) { const x = (i * 210 + t * 9) % (w + 240) - 120, y = 30 + (i * 97) % h; disc(ctx, x, y, 80, 30, ctx.fillStyle); } }
+    const golden = !indoor && wx === "cerah" ? Math.max(0, 1 - Math.abs(this.hour - 17.2) / 1.4, .7 - Math.abs(this.hour - 6.3) / 1.4) : 0;
+    if (golden > 0) { ctx.fillStyle = `rgba(255,140,60,${golden * .2})`; ctx.fillRect(0, 0, w, h); }
+    if (night > .01) {
+      const m = this.lightMap;
+      if (m.width !== w || m.height !== h) { m.width = w; m.height = h; }
+      if (!this.glow) {
+        this.glow = newCanvas(64, 64); const g = this.glow.getContext("2d"), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+        gr.addColorStop(0, "rgba(255,200,110,1)"); gr.addColorStop(.5, "rgba(255,190,100,.6)"); gr.addColorStop(1, "rgba(255,180,90,0)");
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      }
+      const l = m.getContext("2d");
+      l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, w, h);
+      l.fillStyle = indoor ? `rgba(30,20,60,${night * .35})` : `rgba(18,22,70,${night * .62})`; l.fillRect(0, 0, w, h);
+      const lights = [];
+      const add = (x, y, r) => { const s = Camera.worldToScreen(x, y), rr = r * Camera.zoom; if (s.x > -rr && s.x < w + rr && s.y > -rr && s.y < h + rr) lights.push([s.x - rr, s.y - rr, rr * 2]); };
+      if (indoor) add(Scenes.data.w / 2, Scenes.data.h / 2, 140);
+      else for (const e of Entities.list) if (e.lights) e.lights(add);
+      if (Scenes.player) add(Scenes.player.x, Scenes.player.y - 12, 34);
+      l.globalCompositeOperation = "destination-out";
+      for (const [x, y, s] of lights) l.drawImage(this.glow, x, y, s, s);
+      ctx.drawImage(m, 0, 0);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = night * .07;
+      for (const [x, y, s] of lights) ctx.drawImage(this.glow, x, y, s, s);
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      if (!indoor && wx !== "hujan" && night > .5) for (let i = 20; i < 42; i++) {   // kunang-kunang
+        const p = this.parts[i], s = Camera.worldToScreen(p.u * 1280, p.v * 896);
+        const x = ((s.x + Math.sin(t * .6 + p.p) * 18) % w + w) % w, y = ((s.y + Math.cos(t * .8 + p.p) * 12) % h + h) % h;
+        if (Math.sin(t * 3 * p.s + p.p) > 0) { box(ctx, x - 1, y - 1, 4, 4, "rgba(210,255,120,.25)"); box(ctx, x, y, 2, 2, "#e8ff8a"); }
+      }
+    }
+    if (!indoor && wx === "hujan") {
+      ctx.fillStyle = "rgba(205,230,255,.6)";
+      for (const p of this.parts) {
+        const y = (p.v * h + t * 330 * p.s) % (h + 12) - 12, x = ((p.u * w - y * .25) % w + w) % w;
+        ctx.fillRect(x | 0, y | 0, 1, 5); ctx.fillRect((x - 1) | 0, (y + 5) | 0, 1, 4);
+      }
+    }
+  }
+};
+
+/* =========================================================
+   1.8 (B) SCREEN MANAGER & UI
+   Status: loading, menu, playing, pause
+   ========================================================= */
+const UI = {
+  state: "loading", overlay: null, onYes: null, toastTimer: null,
+  get playing() { return this.state === "playing" && !this.overlay; },
+  show(state) {
+    this.state = state; this.overlay = null; Input.reset();
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    if (state !== "playing") { const el = $("scr-" + state); if (el) el.classList.add("active"); }
+    $("hud").classList.toggle("active", state === "playing");
+    if (state === "menu") $("btnContinue").disabled = !Game.readSave();
+  },
+  open(name) {                      // overlay di atas menu / jeda
+    this.overlay = name; Input.reset();
+    $("scr-" + name).classList.add("active");
+  },
+  close() { if (this.overlay) $("scr-" + this.overlay).classList.remove("active"); this.overlay = null; },
+  confirm(text, yes) { $("confirmText").textContent = text; this.onYes = yes; this.open("confirm"); },
+  toast(text) {
+    const t = $("toast"); t.textContent = text; t.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  },
+  dialog(name, text) { $("dName").textContent = name; $("dText").textContent = text; $("dialog").style.display = "block"; },
+  closeDialog() { $("dialog").style.display = "none"; },
+  get talking() { return $("dialog").style.display === "block"; }
+};
+
+/* =========================================================
+   3.1 – 3.9 CHARACTER CREATION SYSTEM
+   ========================================================= */
+const POSES = [["idle", "Idle"], ["walk", "Jalan"], ["run", "Lari"], ["sit", "Duduk"], ["sleep", "Tidur"]];
+const DIRS = ["down", "left", "up", "right"];
+
+const Creator = {
+  data: defaultCharacter(), tab: 0, pose: "idle", dir: 0, done: null,
+  tabs: ["Identitas", "Kulit & Rambut", "Wajah", "Pakaian", "Aksesori"],
+  open(done) {
+    this.data = defaultCharacter(); this.done = done; this.tab = 0; this.pose = "idle"; this.dir = 0;
+    $("charName").value = ""; $("charError").textContent = "";
+    UI.show("creator"); this.refresh();
+  },
+  set(key, value) {
+    const d = this.data;
+    d[key] = value;
+    if (key === "gender") {            // pilihan yang tidak tersedia untuk gender ini diganti
+      if (!has(CHAR.hair[value], d.hair)) d.hair = CHAR.hair[value][0][0];
+      if (!has(CHAR.heads[value], d.head)) d.head = "none";
+    }
+    $("charError").textContent = "";
+    this.refresh();
+  },
+  group(title, key, options, swatch) {
+    const wrap = document.createElement("div"); wrap.className = "group";
+    const h = document.createElement("h4"); h.textContent = title; wrap.appendChild(h);
+    for (const [value, label, color] of options) {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.key = key; b.dataset.value = String(value);
+      b.className = (swatch ? "swatch" : "opt") + (this.data[key] === value ? " sel" : "");
+      b.setAttribute("aria-label", title + " " + label); b.setAttribute("aria-pressed", this.data[key] === value);
+      if (swatch) b.style.background = color || label; else b.textContent = label;
+      b.onclick = () => { AudioMan.sfx("click"); this.set(key, value); };
+      wrap.appendChild(b);
+    }
+    return wrap;
+  },
+  refresh() {
+    const d = this.data, g = d.gender || "L", body = $("charBody"), scroll = body.scrollTop;
+    document.querySelectorAll("#charTabs button").forEach((b, i) => b.classList.toggle("sel", i === this.tab));
+    document.querySelectorAll("#poseBtns button").forEach(b => b.classList.toggle("sel", b.dataset.pose === this.pose));
+    $("nameRow").style.display = this.tab === 0 ? "block" : "none";
+    body.textContent = "";
+    const add = (...x) => body.append(...x);
+    const note = text => { const p = document.createElement("p"); p.className = "note"; p.textContent = text; return p; };
+    if (this.tab === 0) add(this.group("Jenis Kelamin", "gender", CHAR.genders), this.group("Agama", "religion", CHAR.religions));
+    if (this.tab === 1) add(this.group("Warna Kulit", "skin", CHAR.skins.map(s => [s[0], s[0], s[1]]), true),
+      this.group("Model Rambut", "hair", CHAR.hair[g]), this.group("Warna Rambut", "hairColor", CHAR.hairColors.map(h => [h[0], h[0], h[1]]), true));
+    if (this.tab === 2) add(this.group("Bentuk Wajah", "face", CHAR.faces), this.group("Ekspresi", "expression", CHAR.expressions));
+    if (this.tab === 3) {
+      const locked = this.group("Belum dimiliki", "locked", []);
+      for (const name of CHAR.lockedOutfits) { const b = document.createElement("button"); b.className = "opt"; b.disabled = true; b.textContent = "🔒 " + name; locked.appendChild(b); }
+      add(this.group("Pakaian Awal", "outfit", CHAR.outfits), locked, note("Pakaian lain harus dibeli di toko (hadir di tahap berikutnya)."));
+    }
+    if (this.tab === 4) add(this.group("Kepala", "head", CHAR.heads[g]), this.group("Mata", "glasses", CHAR.yesNo.glasses), this.group("Punggung", "bag", CHAR.yesNo.bag));
+    body.scrollTop = scroll;
+  },
+  random() {                          // hanya mengacak penampilan, bukan identitas
+    const pick = list => list[Math.random() * list.length | 0][0], d = this.data, g = d.gender || "L";
+    Object.assign(d, { skin: pick(CHAR.skins), hair: pick(CHAR.hair[g]), hairColor: pick(CHAR.hairColors), face: pick(CHAR.faces),
+      expression: pick(CHAR.expressions), outfit: pick(CHAR.outfits), head: pick(CHAR.heads[g]), glasses: Math.random() < .25, bag: Math.random() < .6 });
+    this.refresh();
+  },
+  problem() {
+    const d = this.data;
+    return nameError(d.name) || (!d.gender ? "Pilih jenis kelamin" : !d.religion ? "Pilih agama" : "");
+  },
+  next() {
+    const err = this.problem();
+    if (err) { this.tab = 0; this.refresh(); $("charError").textContent = err; return; }
+    this.data.name = cleanName(this.data.name);
+    $("charName").value = this.data.name;
+    $("charName").blur();
+    fillSummary($("summary"), this.data);
+    UI.open("charconfirm");
+  },
+  finish() {
+    if (this.problem() || !validCharacter(this.data)) return this.next();
+    const c = Object.assign({}, this.data), done = this.done;
+    Assets.purge("chr|");
+    UI.close(); done(c);
+  },
+  render() {                          // 3.7 pratinjau langsung
+    if (UI.state === "creator") this.draw($("preview"), this.data, this.pose, DIRS[this.dir]);
+    if (UI.overlay === "charconfirm") this.draw($("preview2"), this.data, "idle", "down");
+    if (UI.overlay === "profile" && Game.character) this.draw($("preview3"), Game.character, "idle", "down");
+  },
+  draw(canvas, data, pose, dir) {
+    const g = canvas.getContext("2d"), W = canvas.width, H = canvas.height, t = Env.time;
+    g.imageSmoothingEnabled = false;
+    box(g, 0, 0, W, H, pose === "sleep" ? "#3b3a6b" : "#bfe6f2");
+    box(g, 0, H - 11, W, 11, pose === "sleep" ? "#5a4a70" : "#8fce6a"); box(g, 0, H - 11, W, 2, pose === "sleep" ? "#766290" : "#a6dc78");
+    const look = lookOf(pose === "sleep" ? Object.assign({}, data, { glasses: false, bag: false, head: data.head === "kerudung" ? "kerudung" : "none" }) : data), dirUsed = pose === "sleep" ? "down" : dir;
+    const img = characterSprite(look, dirUsed, poseFrame(pose, t), pose);
+    if (pose === "sleep") {
+      box(g, 3, H - 22, W - 6, 15, "#fbf3e4"); box(g, 5, H - 25, 11, 14, "#fff");
+      g.save(); g.translate(W / 2, H - 17); g.rotate(-Math.PI / 2); g.drawImage(img, -img.width / 2, -img.height / 2); g.restore();
+      box(g, W / 2 - 1, H - 25, W / 2 - 3, 19, "#e0707f"); box(g, W / 2 - 1, H - 25, 3, 19, "#ffd1da");
+      for (let k = 0; k < 3; k++) { const q = (t * .5 + k / 3) % 1; pixelText(g, "ZZ".slice(0, 1), 8 + k * 5 + q * 4, H - 30 - q * 12, `rgba(255,255,255,${1 - q})`); }
+    } else {
+      disc(g, W / 2, H - 6, 8, 3, "rgba(35,25,60,.25)");
+      if (pose === "sit") { box(g, W / 2 - 8, H - 11, 16, 3, "#a96c47"); box(g, W / 2 - 7, H - 8, 2, 4, "#8a5638"); box(g, W / 2 + 5, H - 8, 2, 4, "#8a5638"); }
+      g.drawImage(img, Math.round((W - img.width) / 2), H - 5 - img.height);
+    }
+  }
+};
+
+function fillSummary(el, c) {
+  el.textContent = "";
+  const rows = [["Nama", c.name], ["Jenis Kelamin", labelOf(CHAR.genders, c.gender)], ["Agama", c.religion],
+    ["Rambut", labelOf(CHAR.hair[c.gender], c.hair)], ["Wajah", labelOf(CHAR.faces, c.face) + ", " + labelOf(CHAR.expressions, c.expression)],
+    ["Pakaian", labelOf(CHAR.outfits, c.outfit)],
+    ["Aksesori", [c.head !== "none" && labelOf(CHAR.heads[c.gender], c.head), c.glasses && "Kacamata", c.bag && "Tas Ransel"].filter(Boolean).join(", ") || "Tanpa"],
+    ["Status", "Anak SD"], ["Tempat tinggal", "Rumah keluarga"]];
+  for (const [k, v] of rows) {
+    const r = document.createElement("div"); r.className = "sum";
+    const a = document.createElement("span"), b = document.createElement("b");
+    a.textContent = k; b.textContent = v; r.append(a, b); el.appendChild(r);
+  }
+}
+
+function bindCreator() {
+  Creator.tabs.forEach((name, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name;
+    b.onclick = () => { AudioMan.sfx("click"); Creator.tab = i; $("charBody").scrollTop = 0; Creator.refresh(); };
+    $("charTabs").appendChild(b);
+  });
+  for (const [pose, label] of POSES) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.pose = pose;
+    b.onclick = () => { AudioMan.sfx("click"); Creator.pose = pose; Creator.refresh(); };
+    $("poseBtns").appendChild(b);
+  }
+  $("turnL").onclick = () => Creator.dir = (Creator.dir + 3) % 4;
+  $("turnR").onclick = () => Creator.dir = (Creator.dir + 1) % 4;
+  $("charName").addEventListener("input", e => { Creator.data.name = e.target.value; $("charError").textContent = ""; });
+  $("charName").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+}
+
+/* =========================================================
+   LOGIKA GAME
+   ========================================================= */
+const Game = {
+  day: 1, minutes: 360, character: null, autoTimer: 0, interactTarget: null,
+  // 3.9 / 3.15 kondisi awal: anak SD, tinggal di rumah keluarga, belum punya rumah sendiri
+  newGame(character) {
+    this.character = Object.assign({}, character, { status: "Anak SD", ownsHouse: false, wardrobe: CHAR.outfits.map(o => o[0]).filter(id => id === character.outfit || id === "sd"), createdAt: Date.now() });
+    this.day = 1; this.minutes = 360; Camera.setZoom(CONFIG.zoom.default);
+    this.start("rumah", 160, 150, "down");
+    this.save(true);
+    UI.dialog("Ibu", `Selamat pagi, ${this.character.name}! Hari ini awal ceritamu di Desa Lestari. Gerakkan joystick, lalu tekan AKSI untuk bicara.`);
+  },
+  start(scene, x, y, dir) {
+    UI.closeDialog(); Scenes.pending = null; Scenes.fade = 1; this.autoTimer = 0;
+    Scenes.load(scene, x, y, dir);
+    UI.show("playing");
+    this.hudCache = "";
+  },
+  snapshot() {
+    const p = Scenes.player, at = p.rest || p;      // saat duduk/tidur simpan posisi berdiri
+    return { version: 3, character: this.character, scene: Scenes.id, x: Math.round(at.x), y: Math.round(at.y), dir: p.dir,
+      day: this.day, minutes: Math.floor(this.minutes), zoom: Camera.zoom, savedAt: Date.now() };
+  },
+  validSave(d) {
+    return !!d && d.version === 3 && (d.character === null || validCharacter(d.character)) && Object.prototype.hasOwnProperty.call(SCENES, d.scene) &&
+      [d.x, d.y, d.day, d.minutes, d.zoom].every(Number.isFinite) && ["up", "down", "left", "right"].includes(d.dir);
+  },
+  readSave() {                      // simpanan lama: Tahap 1 pindah ke titik awal; Tahap 1/2 belum punya karakter
+    const d = Storage.read(CONFIG.saveKey);
+    if (d && d.version === 1 && SCENES[d.scene]) Object.assign(d, { version: 2, scene: "desa", x: SCENES.desa.spawn.x, y: SCENES.desa.spawn.y });
+    if (d && d.version === 2) Object.assign(d, { version: 3, character: null });
+    return this.validSave(d) ? d : null;
+  },
+  save(silent) {
+    if (!Scenes.player || !this.character) return false;
+    const ok = Storage.write(CONFIG.saveKey, this.snapshot());
+    if (!ok) UI.toast("Penyimpanan HP diblokir: data hanya sementara");
+    else if (!silent) { UI.toast("Permainan tersimpan ✔"); AudioMan.sfx("save"); }
+    return ok;
+  },
+  autosave() { if (Settings.autosave && UI.state === "playing" && !Scenes.pending) this.save(true); },
+  load() {
+    const d = this.readSave();
+    if (!d) { UI.toast("Belum ada simpanan yang valid"); return false; }
+    const apply = character => {
+      this.character = character;
+      this.day = d.day; this.minutes = d.minutes; Camera.setZoom(d.zoom);
+      this.start(d.scene, d.x, d.y, d.dir);
+    };
+    if (d.character) apply(d.character);
+    else Creator.open(c => {          // simpanan lama: buat karakter dulu, hari & posisi tetap
+      apply(Object.assign(c, { status: "Anak SD", ownsHouse: false, wardrobe: [...new Set(["sd", c.outfit])], createdAt: Date.now() }));
+      this.save(true);
+    });
+    return true;
+  },
+  pause() { if (UI.state === "playing") { this.autosave(); UI.show("pause"); } },
+  interact() {
+    if (UI.talking) return UI.closeDialog();
+    if (Scenes.player.rest) return Scenes.player.stand();
+    const t = this.interactTarget;
+    if (!t) return;
+    if (t.bed) return Scenes.player.sleep(t);
+    if (t.seat) return Scenes.player.sit(t);
+    if (t.door) return Scenes.change(t.door);
+    if (t instanceof NPC) {
+      const p = Scenes.player;
+      t.face(p.x - t.x, p.y - t.y); t.vx = t.vy = 0; t.wait = 3; t.anim.set("idle");
+      p.dir = lockDirection(p.dir, t.x - p.x, t.y - p.y); p.stop();
+    }
+    AudioMan.sfx("talk");
+    UI.dialog(t.name, t.text.replace("{nama}", () => this.character.name));
+  },
+  update(dt) {
+    if (Input.consume("debug")) { Settings.debug = !Settings.debug; $("setDebug").checked = Settings.debug; saveSettings(); }
+    if (Input.consume("pause")) {
+      if (UI.overlay) UI.close();
+      else if (UI.state === "playing") this.pause();
+      else if (UI.state === "pause") UI.show("playing");
+    }
+    if (!UI.playing || Display.blocked) { Input.pressed.clear(); return; }
+
+    if (Input.consume("zoomin")) Camera.setZoom(Camera.zoom + CONFIG.zoom.step);
+    if (Input.consume("zoomout")) Camera.setZoom(Camera.zoom - CONFIG.zoom.step);
+    Scenes.updateFade(dt);
+    if (Scenes.pending) return;
+    if (Input.consume("action")) this.interact();
+    if (Input.consume("sit") && !UI.talking) { const p = Scenes.player; if (p.rest) p.stand(); else p.sit(); }
+    if (Scenes.pending) return;
+
+    if (!UI.talking) Entities.update(dt, Scenes.data);
+    else { Scenes.player.stop(); Scenes.player.anim.update(dt, 0); }
+    Camera.update(dt);
+
+    this.minutes += dt * CONFIG.dayMinutesPerSec;
+    if (this.minutes >= 1440) { this.minutes -= 1440; this.day++; }
+    this.autoTimer += dt;
+    if (this.autoTimer >= CONFIG.autosaveSec) { this.autoTimer = 0; this.autosave(); }
+
+    this.interactTarget = Scenes.player.rest ? null : Entities.nearest(Scenes.player, 16);
+    this.updateHud();
+  },
+  hudCache: "",
+  updateHud() {
+    const shown = TIMES[Settings.timeMode] ?? this.minutes;
+    const h = String(Math.floor(shown / 60)).padStart(2, "0");
+    const m = String(Math.floor(shown / 10) * 10 % 60).padStart(2, "0");
+    const t = this.interactTarget;
+    const sky = { cerah: "Cerah", mendung: "Mendung", hujan: "Hujan" }[Env.weather];
+    const info = `Hari ${this.day} · ${h}:${m} · ${sky} · ${Scenes.data.title}`;
+    const rest = Scenes.player.rest;
+    const verb = t && (t.door ? (t.name === "Pintu Keluar" ? "Keluar" : "Masuk " + t.name) : t.bed ? "Tidur" : t.seat ? "Duduk di " + t.name : t.name);
+    const hint = UI.talking ? "" : rest ? (rest.bed ? "AKSI: Bangun tidur" : "AKSI: Berdiri") : t ? "AKSI: " + verb : "";
+    $("btnSit").textContent = rest ? "BANGUN" : "DUDUK";
+    if (info + hint === this.hudCache) return;        // hindari ubah DOM tiap frame
+    this.hudCache = info + hint;
+    $("info").textContent = info;
+    $("prompt").textContent = hint;
+    $("prompt").style.display = hint ? "block" : "none";
+  }
+};
+
+/* =========================================================
+   1.3 GAME LOOP DAN RENDERING
+   ========================================================= */
+const Renderer = {
+  drawn: 0,
+  render() {
+    const ctx = Display.ctx, d = Scenes.data;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    box(ctx, 0, 0, Display.w, Display.h, d.bg);
+    Camera.apply(ctx);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(Scenes.ground, 0, 0);                       // lapisan 1: tanah
+    const a = Camera.screenToWorld(0, 0), b = Camera.screenToWorld(Display.w, Display.h);
+    Scenes.map.drawWater(ctx, Env.time, { x0: a.x, y0: a.y, x1: b.x, y1: b.y });   // lapisan 2: air
+    if (d.windows) drawWindows(ctx, d.windows);
+    if (d.wallArt) d.wallArt(ctx);
+    this.drawn = Entities.render(ctx, Env.sun);               // lapisan 3: bayangan + objek (Y-sort)
+    Env.drawWorld(ctx);                                       // lapisan 4: efek dunia
+    if (Settings.debug) this.debugShapes(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    Env.drawOverlay(ctx);                                     // lapisan 5: cahaya + cuaca
+    if (Scenes.fade > 0) { ctx.fillStyle = `rgba(10,6,16,${Scenes.fade})`; ctx.fillRect(0, 0, Display.w, Display.h); }
+  },
+  debugShapes(ctx) {
+    ctx.lineWidth = 1 / Camera.zoom;
+    ctx.strokeStyle = "#ff3355";
+    for (const e of Entities.list) { const b = e.hitbox(); if (b) ctx.strokeRect(b.x, b.y, b.w, b.h); }
+  }
+};
+
+/* =========================================================
+   1.3 (B) LOOP
+   ========================================================= */
+const Loop = {
+  last: 0, acc: 0, fps: 0, frames: 0, fpsTime: 0, errors: 0,
+  start() { this.last = performance.now(); requestAnimationFrame(t => this.tick(t)); },
+  tick(now) {
+    requestAnimationFrame(t => this.tick(t));
+    const interval = 1000 / Settings.fps;
+    if (now - this.last < interval - 2) return;       // batas FPS
+    const dt = Math.min((now - this.last) / 1000, CONFIG.maxFrame);
+    this.last = now;
+    try {
+      this.acc += dt;
+      while (this.acc >= CONFIG.step) { this.step(CONFIG.step); this.acc -= CONFIG.step; }
+      if (!document.hidden && Scenes.data) { if (UI.state !== "creator") Renderer.render(); Creator.render(); }
+    } catch (e) {
+      if (this.errors++ < 1) { Debug.error("Game loop", e); }
+      this.acc = 0;
+    }
+    this.frames++; this.fpsTime += dt;
+    if (this.fpsTime >= 0.5) {
+      this.fps = Math.round(this.frames / this.fpsTime); this.frames = 0; this.fpsTime = 0;
+      this.debugText();
+    }
+  },
+  step(dt) {
+    if (UI.state !== "pause") Env.update(dt);
+    if (UI.state === "menu" || UI.state === "creator") {   // latar menu: kamera menyusuri desa
+      Camera.x = Camera.limit(480 + Math.sin(Env.time * .08) * 330, Display.w, Scenes.data.w);
+      Camera.y = Camera.limit(270 + Math.cos(Env.time * .06) * 60, Display.h, Scenes.data.h);
+      Scenes.fade = 0;
+      for (const e of Entities.list) if (e instanceof NPC) e.update(dt, Scenes.data, Entities);
+    }
+    Game.update(dt);
+  },
+  debugText() {
+    const el = $("debug");
+    el.style.display = Settings.debug && Scenes.player ? "block" : "none";
+    if (!Settings.debug || !Scenes.player) return;
+    const p = Scenes.player, s = Camera.worldToScreen(p.x, p.y);
+    el.textContent = `FPS ${this.fps}\nLayar ${Display.w}x${Display.h}\nDunia ${p.x.toFixed(0)},${p.y.toFixed(0)}\n` +
+      `Anim ${p.anim.state} ${p.dir} #${p.anim.frame}\nLayar ${s.x.toFixed(0)},${s.y.toFixed(0)}\nZoom ${Camera.zoom.toFixed(2)}\nObjek ${Renderer.drawn}/${Entities.list.length}\nScene ${Scenes.id}`;
+  }
+};
+
+/* ===== Uji sistem otomatis (tidak mengubah simpanan pemain) ===== */
+function runSelfTest() {
+  const results = [];
+  const check = (name, ok) => results.push({ name, ok: !!ok });
+  check("Canvas aktif", Display.ctx && Display.w > 0 && Display.h > 0);
+  const w = Camera.screenToWorld(100, 60), s = Camera.worldToScreen(w.x, w.y);
+  check("Konversi koordinat", Math.abs(s.x - 100) < .001 && Math.abs(s.y - 60) < .001);
+  const z = Camera.zoom; Camera.setZoom(99); const zOk = Camera.zoom === CONFIG.zoom.max; Camera.setZoom(z);
+  check("Batas zoom", zOk);
+  check("Batas kamera", Camera.limit(-999, 100, 1000) === 50 / Camera.zoom);
+  const key = "kls_test"; Storage.write(key, { a: 1 }); const r = Storage.read(key); Storage.remove(key);
+  check("Tulis & baca data", r && r.a === 1);
+  check("LocalStorage permanen", Storage.persistent);
+  check("Validasi simpanan rusak", !Game.validSave({ version: 1, scene: "x" }));
+  check("Scene terdaftar", ["desa", "rumah", "warung", "sekolah"].every(k => SCENES[k]));
+  const map = Scenes.prepare("desa").map;
+  check("Kunci arah diagonal", lockDirection("right", .7, .7) === "right" && lockDirection("down", .7, .7) === "down" && lockDirection("left", 0, 0) === "left");
+  check("Sprite 4 arah", DIRS.every(d => characterSprite(lookOf(defaultCharacter()), d, 0, "walk").width > 0));
+  check("Validasi karakter", validCharacter(Object.assign(defaultCharacter(), { name: "Uji", gender: "L", religion: "Islam" })) && !validCharacter(defaultCharacter()));
+  check("Tilemap desa", map.cols === 80 && map.rows === 56 && map.water.length > 100);
+  check("Air tidak bisa dilewati", map.solidAt(map.water[0][0] * 16 + 8, map.water[0][1] * 16 + 8));
+  return results;
+}
+
+/* =========================================================
+   INISIALISASI
+   ========================================================= */
+function bindUI() {
+  const actions = {
+    new() {
+      Display.fullscreen();
+      const create = () => Creator.open(c => Game.newGame(c));
+      if (Game.readSave()) UI.confirm("Buat karakter baru? Simpanan lama diganti setelah kamu menekan Mulai Kehidupan.", create);
+      else create();
+    },
+    continue() { Display.fullscreen(); Game.load(); },
+    settings() { UI.open("settings"); },
+    charCancel() { toMenu(); },
+    charRandom() { Creator.random(); },
+    charNext() { Creator.next(); },
+    charStart() { Creator.finish(); },
+    profile() { fillSummary($("profile"), Game.character); UI.open("profile"); },
+    credits() { UI.open("credits"); },
+    back() { UI.close(); },
+    resume() { UI.show("playing"); },
+    save() { Game.save(false); },
+    load() { Game.load(); },
+    menu() { Game.autosave(); toMenu(); },
+    fullscreen() { Display.fullscreen(); },
+    test() {
+      const r = runSelfTest(), failed = r.filter(t => !t.ok);
+      UI.toast(failed.length ? "Gagal: " + failed.map(t => t.name).join(", ") : `Uji sistem lulus ${r.length}/${r.length} ✔`);
+    },
+    wipe() {
+      UI.close();
+      UI.confirm("Hapus simpanan?", () => {
+        Storage.remove(CONFIG.saveKey);
+        $("btnContinue").disabled = true;
+        UI.toast("Simpanan dihapus");
+      });
+    },
+    yes() { const fn = UI.onYes; UI.onYes = null; UI.close(); if (fn) fn(); },
+    no() { UI.onYes = null; UI.close(); }
+  };
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+    AudioMan.unlock(); AudioMan.sfx("click");
+    try { actions[b.dataset.act](); } catch (e) { Debug.error("Tombol " + b.dataset.act, e); }
+    b.blur();
+  }));
+  $("btnPause").onclick = () => Game.pause();
+  $("zoomIn").onclick = () => Camera.setZoom(Camera.zoom + CONFIG.zoom.step);
+  $("zoomOut").onclick = () => Camera.setZoom(Camera.zoom - CONFIG.zoom.step);
+  $("dialog").onclick = () => UI.closeDialog();
+  $("rotFull").onclick = () => Display.fullscreen();
+  $("rotSkip").onclick = () => { Display.skipRotate = true; Display.resize(); };
+
+  const bind = (id, key, prop) => {
+    const el = $(id); el[prop] = Settings[key];
+    el.addEventListener("input", () => {
+      Settings[key] = prop === "checked" ? el.checked : Number(el.value);
+      saveSettings(); AudioMan.apply();
+    });
+  };
+  bind("setMusic", "music", "value"); bind("setSfx", "sfx", "value"); bind("setFps", "fps", "value");
+  for (const [id, key] of [["setTime", "timeMode"], ["setWeather", "weather"]]) {
+    $(id).value = Settings[key];
+    $(id).addEventListener("change", () => { Settings[key] = $(id).value; saveSettings(); });
+  }
+  bind("setSmooth", "smooth", "checked"); bind("setAuto", "autosave", "checked"); bind("setDebug", "debug", "checked");
+  window.addEventListener("pointerdown", () => AudioMan.unlock());
+
+  // Hemat baterai & amankan progres saat aplikasi ditinggalkan
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { Game.pause(); AudioMan.suspend(); }
+    else { AudioMan.resume(); Loop.last = performance.now(); Loop.acc = 0; }
+  });
+  window.addEventListener("pagehide", () => Game.autosave());
+}
+
+function toMenu() {
+  UI.closeDialog(); Scenes.pending = null; Scenes.fade = 0; Camera.setZoom(1);
+  Scenes.load("desa");
+  Scenes.player.active = false; Camera.follow(null);
+  Scenes.player = null; Game.character = null;
+  UI.show("menu");
+}
+
+function boot() {
+  try {
+    const steps = [
+      ["Layar", () => Display.init()],
+      ["Kontrol", () => Input.init()],
+      ["Menu", () => { bindUI(); bindCreator(); }],
+      ["Peta desa", () => { Scenes.prepare("desa"); }],
+      ["Selesai", () => { toMenu(); Loop.start(); }]
+    ];
+    let i = 0;
+    const next = () => {
+      try {
+        const [label, fn] = steps[i];
+        fn();
+        $("loadText").textContent = label;
+        $("bar").firstElementChild.style.width = (++i / steps.length * 100) + "%";
+        if (i < steps.length) setTimeout(next, 90);
+      } catch (e) { Debug.error("Memuat", e); }
+    };
+    // Layar loading tetap tampil sampai langkah terakhir memanggil menu
+    next();
+  } catch (e) { Debug.error("Boot", e); }
+}
+boot();
+</script>
+</body>
+</html>
